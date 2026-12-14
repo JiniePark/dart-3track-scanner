@@ -1,0 +1,23 @@
+{
+  "screening_lookback_days": 90,
+  "max_watchlist_per_track": 10,
+  "track_a_owner_delist": {
+    "description": "오너 단독 상폐·자사주 소각형",
+    "min_major_share_pct": 50.0,
+    "max_pbr": 0.75,
+    "min_net_cash_to_mcap": 0.30,
+    "max_debt_ratio_pct": 80.0
+  },
+  "track_b_consortium": {
+    "description": "최대주주 + 외부 펀드 연합 컨소시엄형",
+    "min_major_share_pct": 25.0,
+    "max_major_share_pct": 49.5,
+    "min_external_fund_pct": 8.0,
+    "max_pbr": 1.0
+  },
+  "track_c_pef_driven": {
+    "description": "PEF 주도 경영참여 · 엑시트형",
+    "min_pef_share_pct": 10.0,
+    "pef_keywords": ["사모", "PEF", "인베스트", "파트너스", "캐피탈", "에쿼티", "Fund", "펀드", "자산운용"]
+  }
+}
