@@ -1,0 +1,159 @@
+import json
+import time
+import requests
+import pandas as pd
+from datetime import datetime, timedelta
+from google.colab import userdata, files
+
+try:
+    from opendartreader import OpenDartReader
+except ImportError:
+    import OpenDartReader as _odr
+    OpenDartReader = _odr if callable(_odr) else getattr(_odr, "OpenDartReader")
+
+dart = OpenDartReader(userdata.get("DART_API_KEY").strip())
+
+# 1. 기준점(criteria.json) 로드 (로컬 업로드 파일 우선, 없으면 기본 기준점 사용)
+DEFAULT_CRITERIA = {
+    "screening_lookback_days": 90,
+    "track_a_owner_delist": {"min_major_share_pct": 50.0, "max_pbr": 0.75, "max_debt_ratio_pct": 80.0},
+    "track_b_consortium": {"min_major_share_pct": 25.0, "max_major_share_pct": 49.5, "min_external_fund_pct": 8.0},
+    "track_c_pef_driven": {
+        "min_pef_share_pct": 10.0,
+        "pef_keywords": ["사모", "PEF", "인베스트", "파트너스", "캐피탈", "에쿼티", "Fund", "펀드", "자산운용"]
+    }
+}
+
+try:
+    with open("criteria.json", "r", encoding="utf-8") as f:
+        CRITERIA = json.load(f)
+    print("✅ 업로드된 criteria.json 기준점을 불러왔습니다.")
+except FileNotFoundError:
+    CRITERIA = DEFAULT_CRITERIA
+    print("ℹ️ 기본 정량 기준점(DEFAULT_CRITERIA)을 적용합니다.")
+
+PEF_KW = CRITERIA["track_c_pef_driven"]["pef_keywords"]
+
+def to_num(v):
+    if pd.isna(v) or v is None:
+        return 0.0
+    s = str(v).replace(",", "").strip()
+    if s in ["", "-", "None", "nan"]:
+        return 0.0
+    try:
+        return float(s)
+    except ValueError:
+        return 0.0
+
+# 2. [1단계 전수 스캔] 최근 N일간 전 상장사(약 2,700개)에서 지분변동·자사주·밸류업 이벤트 발생 기업 압축
+lookback = CRITERIA.get("screening_lookback_days", 90)
+start_dt = (datetime.now() - timedelta(days=lookback)).strftime("%Y-%m-%d")
+print(f"📡 {start_dt} 이후 전 상장사 공시 데이터 전수 스캔 중...")
+
+all_disc = dart.list(start=start_dt)
+all_disc["stock_code"] = all_disc["stock_code"].fillna("").astype(str).str.strip()
+listed_disc = all_disc[all_disc["stock_code"].str.len() == 6].copy()
+
+# 5% 대량보유, 자기주식 취득/소각, 기업가치제고 공시가 1건이라도 나온 상장사 추출
+trigger_kw = "대량보유|자기주식|기업가치제고|공개매수"
+active_df = listed_disc[listed_disc["report_nm"].str.contains(trigger_kw, na=False)]
+candidate_corps = active_df[["stock_code", "corp_name"]].drop_duplicates().to_dict("records")
+
+print(f"🎯 전 상장사 중 최근 {lookback}일 내 지분·자사주 촉매가 포착된 신규 후보군: {len(candidate_corps)}개 기업")
+
+# 3. [2단계 정밀 채점] 압축된 후보군에 대해 재무건전성 + 지배구조 정량 기준점 검증
+def fetch_finstate_safe(code):
+    for yr, r_code in [(2026, "11014"), (2025, "11011")]:
+        for div in ["CFS", "OFS"]:
+            try:
+                df = dart.finstate_all(code, yr, reprt_code=r_code, fs_div=div)
+                if df is not None and not df.empty:
+                    return df
+            except Exception:
+                continue
+    return pd.DataFrame()
+
+new_watchlist = []
+summary_rows = []
+
+for idx, corp in enumerate(candidate_corps, 1):
+    code, name = corp["stock_code"], corp["corp_name"]
+    if idx % 20 == 0:
+        print(f"   ... {idx}/{len(candidate_corps)}개 기업 정밀 감사 진행 중")
+
+    # (A) 5% 이상 외부 펀드/PEF 지분율 계산
+    fund_rt = 0.0
+    fund_names = []
+    try:
+        m5 = dart.major_shareholders(code)
+        if m5 is not None and not m5.empty and "repror" in m5.columns:
+            latest_m5 = m5.drop_duplicates(subset=["repror"], keep="last")
+            for _, r in latest_m5.iterrows():
+                fnm = str(r.get("repror", ""))
+                rt = to_num(r.get("stkrt", 0))
+                if any(k in fnm for k in PEF_KW) and rt >= 5.0:
+                    fund_rt += rt
+                    fund_names.append(f"{fnm}({rt}%)")
+    except Exception:
+        pass
+
+    # (B) 최대주주 지분율 조회
+    major_rt = 0.0
+    for yr, r_code in [(2026, "11014"), (2025, "11011")]:
+        try:
+            hyslr = dart.report(code, "최대주주", yr, reprt_code=r_code)
+            if hyslr is not None and not hyslr.empty and "nm" in hyslr.columns:
+                tot = hyslr[hyslr["nm"].astype(str).str.contains("계", na=False)]
+                if not tot.empty:
+                    major_rt = to_num(tot.iloc[-1].get("trmend_posesn_stock_qota_rt", 0))
+                    break
+        except Exception:
+            continue
+
+    # (C) 재무제표 (순현금, 자본총계, 부채비율) 조회
+    fs = fetch_finstate_safe(code)
+    cash, debt, equity = 0.0, 0.0, 0.0
+    if not fs.empty and "account_nm" in fs.columns:
+        def get_v(kws):
+            sub = fs[fs["account_nm"].astype(str).str.contains("|".join(kws), na=False)]
+            return to_num(sub.iloc[0]["thstrm_amount"]) if not sub.empty else 0.0
+        cash = get_v(["현금및현금성자산", "단기금융상품", "단기금융자산"])
+        debt = get_v(["부채총계"])
+        equity = get_v(["지배기업의 소유주에게 귀속되는 자본", "자본총계"])
+
+    debt_ratio = round((debt / equity) * 100, 1) if equity > 0 else 999.0
+    net_cash_억 = round((cash - debt) / 100_000_000, 0)
+
+    # (D) criteria.json 기준점에 따른 Track A / B / C 자동 판정
+    ta = CRITERIA["track_a_owner_delist"]
+    tb = CRITERIA["track_b_consortium"]
+    tc = CRITERIA["track_c_pef_driven"]
+
+    track = None
+    if fund_rt >= tc["min_pef_share_pct"] and (major_rt < 25.0 or fund_rt >= 25.0):
+        track = "Track C"
+    elif (tb["min_major_share_pct"] <= major_rt <= tb["max_major_share_pct"]) and (fund_rt >= tb["min_external_fund_pct"]):
+        track = "Track B"
+    elif major_rt >= ta["min_major_share_pct"] and debt_ratio <= ta["max_debt_ratio_pct"] and equity > 0:
+        track = "Track A"
+
+    if track:
+        note = f"최대주주 {major_rt:.1f}% · 펀드 {fund_rt:.1f}% · 부채비율 {debt_ratio}% · 순현금 {int(net_cash_억):,}억"
+        new_watchlist.append({"track": track, "code": code, "name": name, "note": note})
+        summary_rows.append({
+            "트랙": track, "종목명": name, "코드": code,
+            "최대주주(%)": major_rt, "외부펀드(%)": fund_rt,
+            "부채비율(%)": debt_ratio, "순현금(억)": net_cash_억,
+            "포착펀드": ", ".join(fund_names)
+        })
+
+    time.sleep(0.25)
+
+df_new = pd.DataFrame(summary_rows)
+display(df_new)
+
+with open("watchlist.json", "w", encoding="utf-8") as f:
+    json.dump(new_watchlist, f, ensure_ascii=False, indent=2)
+
+print(f"\n✅ 전 상장사 스크리닝 완료! 기준점을 통과한 {len(new_watchlist)}개 신규 감시 종목이 'watchlist.json'으로 생성되었습니다.")
+files.download("watchlist.json")
