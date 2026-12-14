@@ -1,0 +1,3 @@
+opendartreader
+pandas
+requests
