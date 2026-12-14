@@ -1,0 +1,32 @@
+name: Daily DART 3-Track Catalyst Mailer (Naver)
+
+on:
+  schedule:
+    # UTC 23:05 (일~목) = 한국시간(KST) 평일 월~금 오전 08:05 트리거 -> 08:10 전후 naver.com 도착
+    - cron: '5 23 * * 0-4'
+  workflow_dispatch:
+
+jobs:
+  run-3track-scanner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run 3-Track DART Scanner & Send Naver Mail
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          NAVER_USER: ${{ secrets.NAVER_USER }}
+          NAVER_PW: ${{ secrets.NAVER_PW }}
+          TO_EMAIL: ${{ secrets.TO_EMAIL }}
+        run: python scanner.py
