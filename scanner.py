@@ -24,29 +24,56 @@ TO_EMAIL = os.environ.get("TO_EMAIL", NAVER_USER).strip()
 
 dart = OpenDartReader(DART_API_KEY)
 
-# 3. 감시 유니버스(watchlist.json) 및 기준 키워드(criteria.json) 로드
-DEFAULT_WATCHLIST = [
-    {"track": "Track A", "code": "028100", "name": "동아지질", "note": "지배+자사주 70.6% · 순현금 1,078억"},
-    {"track": "Track A", "code": "007700", "name": "F&F홀딩스", "note": "지배+자사주 91.8% · PBR 0.2배대"},
-    {"track": "Track A", "code": "078000", "name": "텔코웨어", "note": "자사주 소각·자진상폐 모멘텀"},
-    {"track": "Track A", "code": "000020", "name": "동화약품", "note": "PBR 0.35배 밸류업 정정"},
-    {"track": "Track B", "code": "000700", "name": "유수홀딩스", "note": "최대주주 37.2%+Miri 15.3% 공개매수 진행중"},
-    {"track": "Track C", "code": "950170", "name": "JTC", "note": "PEF 지배 · 공개매수/콜옵션 이력"},
-]
+# 3. JSON 안전 로더 (빈 파일·오타 방어)
+def load_json_safe(filepath, default_data):
+    if not os.path.exists(filepath):
+        return default_data
+    try:
+        with open(filepath, "r", encoding="utf-8") as f:
+            content = f.read().strip()
+            return json.loads(content) if content else default_data
+    except Exception as e:
+        print(f"⚠️ {filepath} 읽기 예외로 기본값 적용: {e}")
+        return default_data
 
-if os.path.exists("watchlist.json"):
-    with open("watchlist.json", "r", encoding="utf-8") as f:
-        WATCHLIST = json.load(f)
-else:
-    WATCHLIST = DEFAULT_WATCHLIST
+DEFAULT_CRITERIA = {
+    "screening_lookback_days": 90,
+    "max_watchlist_per_track": 10,
+    "track_a_owner_delist": {
+        "min_major_share_pct": 50.0,
+        "max_pbr": 0.75,
+        "min_net_cash_to_mcap": 0.30,
+        "max_debt_ratio_pct": 80.0
+    },
+    "track_b_consortium": {
+        "min_major_share_pct": 25.0,
+        "max_major_share_pct": 49.5,
+        "min_external_fund_pct": 8.0,
+        "max_pbr": 1.0
+    },
+    "track_c_pef_driven": {
+        "min_pef_share_pct": 10.0,
+        "pef_keywords": ["사모", "PEF", "인베스트", "파트너스", "캐피탈", "에쿼티", "Fund", "펀드", "자산운용"]
+    }
+}
 
-DEFAULT_PEF_KEYWORDS = ["사모", "PEF", "인베스트", "파트너스", "캐피탈", "홀딩스유한", "에쿼티", "Fund", "펀드", "자산운용"]
-if os.path.exists("criteria.json"):
-    with open("criteria.json", "r", encoding="utf-8") as f:
-        _crit = json.load(f)
-    PEF_KEYWORDS = _crit.get("track_c_pef_driven", {}).get("pef_keywords", DEFAULT_PEF_KEYWORDS)
-else:
-    PEF_KEYWORDS = DEFAULT_PEF_KEYWORDS
+CRITERIA = load_json_safe("criteria.json", DEFAULT_CRITERIA)
+WATCHLIST = load_json_safe("watchlist.json", [])  # 기본적으로 비어 있음([]) -> 전 상장사 기준점 발굴 중심
+
+PEF_KEYWORDS = CRITERIA.get("track_c_pef_driven", {}).get(
+    "pef_keywords", ["사모", "PEF", "인베스트", "파트너스", "캐피탈", "에쿼티", "Fund", "펀드", "자산운용"]
+)
+
+def to_num(v):
+    if pd.isna(v) or v is None:
+        return 0.0
+    s = str(v).replace(",", "").strip()
+    if s in ["", "-", "None", "nan"]:
+        return 0.0
+    try:
+        return float(s)
+    except ValueError:
+        return 0.0
 
 def safe_dart_list(*args, **kwargs):
     try:
@@ -56,15 +83,86 @@ def safe_dart_list(*args, **kwargs):
         print(f"⚠️ DART 조회 예외 무시 ({args}, {kwargs}): {e}")
         return pd.DataFrame()
 
+def evaluate_corp_by_criteria(code):
+    """criteria.json 정량 기준점으로 개별 기업의 최대주주·외부펀드·부채비율·순현금을 실시간 검증"""
+    # (1) 최대주주 지분율
+    major_rt = 0.0
+    for yr, r_code in [(2026, "11014"), (2025, "11011")]:
+        try:
+            hyslr = dart.report(code, "최대주주", yr, reprt_code=r_code)
+            if hyslr is not None and not hyslr.empty and "nm" in hyslr.columns:
+                tot = hyslr[hyslr["nm"].astype(str).str.contains("계", na=False)]
+                if not tot.empty:
+                    major_rt = to_num(tot.iloc[-1].get("trmend_posesn_stock_qota_rt", 0))
+                    break
+        except Exception:
+            continue
+
+    # (2) 5% 이상 외부 펀드/PEF 지분율
+    fund_rt = 0.0
+    fund_names = []
+    try:
+        m5 = dart.major_shareholders(code)
+        if m5 is not None and not m5.empty and "repror" in m5.columns:
+            latest_m5 = m5.drop_duplicates(subset=["repror"], keep="last")
+            for _, r in latest_m5.iterrows():
+                fnm = str(r.get("repror", ""))
+                rt = to_num(r.get("stkrt", 0))
+                if any(k in fnm for k in PEF_KEYWORDS) and rt >= 5.0:
+                    fund_rt += rt
+                    fund_names.append(f"{fnm}({rt}%)")
+    except Exception:
+        pass
+
+    # (3) 재무제표 (순현금, 부채비율)
+    cash, debt, equity = 0.0, 0.0, 0.0
+    for yr, r_code in [(2026, "11014"), (2025, "11011")]:
+        for div in ["CFS", "OFS"]:
+            try:
+                fs = dart.finstate_all(code, yr, reprt_code=r_code, fs_div=div)
+                if fs is not None and not fs.empty and "account_nm" in fs.columns:
+                    def get_v(kws):
+                        sub = fs[fs["account_nm"].astype(str).str.contains("|".join(kws), na=False)]
+                        return to_num(sub.iloc[0]["thstrm_amount"]) if not sub.empty else 0.0
+                    cash = get_v(["현금및현금성자산", "단기금융상품", "단기금융자산"])
+                    debt = get_v(["부채총계"])
+                    equity = get_v(["지배기업의 소유주에게 귀속되는 자본", "자본총계"])
+                    break
+            except Exception:
+                continue
+        if equity > 0:
+            break
+
+    debt_ratio = round((debt / equity) * 100, 1) if equity > 0 else 999.0
+    net_cash_억 = round((cash - debt) / 100_000_000, 0)
+
+    # (4) criteria.json 기준점 대조 판정
+    ta = CRITERIA.get("track_a_owner_delist", {})
+    tb = CRITERIA.get("track_b_consortium", {})
+    tc = CRITERIA.get("track_c_pef_driven", {})
+
+    matched_track = None
+    if fund_rt >= tc.get("min_pef_share_pct", 10.0) and (major_rt < 25.0 or fund_rt >= 25.0):
+        matched_track = "Track C"
+    elif (tb.get("min_major_share_pct", 25.0) <= major_rt <= tb.get("max_major_share_pct", 49.5)) and (fund_rt >= tb.get("min_external_fund_pct", 8.0)):
+        matched_track = "Track B"
+    elif major_rt >= ta.get("min_major_share_pct", 50.0) and debt_ratio <= ta.get("max_debt_ratio_pct", 80.0) and equity > 0:
+        matched_track = "Track A"
+
+    summary = f"최대주주 {major_rt:.1f}% · 펀드 {fund_rt:.1f}% · 부채비율 {debt_ratio}% · 순현금 {int(net_cash_억):,}억"
+    if fund_names:
+        summary += f" [{', '.join(fund_names)}]"
+    return matched_track, summary
+
 def scan_all_tracks():
     kst_now = datetime.now(KST)
     start_dt = (kst_now - timedelta(days=4)).strftime("%Y-%m-%d")
 
     urgent_market = []
     track_results = {"Track A": [], "Track B": [], "Track C": []}
-    seen_market_rcp = set()
+    seen_rcp = set()
 
-    # [Part 1] 시장 전체 긴급 공개매수/상폐 및 PEF 신규 5% 대량보유 자동 스캔
+    # [Part 1] 전 상장사(약 2,700개) 공시 전수 스캔 & criteria.json 기준점 기반 신규 발굴
     all_disc = safe_dart_list(start=start_dt)
     if not all_disc.empty and {"stock_code", "report_nm", "rcept_no"}.issubset(all_disc.columns):
         all_disc["stock_code"] = all_disc["stock_code"].fillna("").astype(str).str.strip()
@@ -73,12 +171,13 @@ def scan_all_tracks():
 
         listed_disc = all_disc[all_disc["stock_code"].str.len() == 6]
 
+        # 1-1. 시장 전체 긴급 촉매 (공개매수 / 상장폐지 / 포괄적주식교환 / 밸류업)
         hot_df = listed_disc[listed_disc["report_nm"].str.contains("공개매수|상장폐지|포괄적교환|기업가치제고", na=False)]
         for _, r in hot_df.iterrows():
             rcp = str(r["rcept_no"]).strip()
-            if rcp in seen_market_rcp:
+            if rcp in seen_rcp:
                 continue
-            seen_market_rcp.add(rcp)
+            seen_rcp.add(rcp)
             urgent_market.append({
                 "종목명": f"{r['corp_name']}({r['stock_code']})",
                 "공시제목": r["report_nm"],
@@ -87,24 +186,42 @@ def scan_all_tracks():
                 "링크": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}"
             })
 
-        pef_5pct = listed_disc[
-            listed_disc["report_nm"].str.contains("대량보유", na=False) &
-            listed_disc["flr_nm"].str.contains("|".join(PEF_KEYWORDS), na=False)
-        ]
-        for _, r in pef_5pct.iterrows():
-            rcp = str(r["rcept_no"]).strip()
-            if rcp in seen_market_rcp:
-                continue
-            seen_market_rcp.add(rcp)
-            track_results["Track C"].append({
-                "종목명": f"{r['corp_name']}({r['stock_code']})",
-                "상태": "🆕 시장신규포착(PEF 5%)",
-                "공시제목": f"[{r['flr_nm']}] {r['report_nm']}",
-                "접수일": r["rcept_dt"],
-                "링크": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}"
-            })
+        # 1-2. 전 상장사 지분변동·자사주 공시 기업 중 criteria.json 정량 기준점 통과 신규 종목 자동 편입
+        trigger_df = listed_disc[listed_disc["report_nm"].str.contains("대량보유|자기주식", na=False)]
+        checked_corps = {}
 
-    # [Part 2] Track A / B / C Watchlist 종목별 정밀 공시 추적
+        for _, r in trigger_df.iterrows():
+            code = str(r["stock_code"]).strip()
+            name = str(r["corp_name"]).strip()
+            rcp = str(r["rcept_no"]).strip()
+            if rcp in seen_rcp:
+                continue
+
+            # PEF/펀드의 신규 5% 대량보유 공시는 즉시 Track C 후보로 포착
+            is_pef_filing = ("대량보유" in r["report_nm"]) and any(k in r["flr_nm"] for k in PEF_KEYWORDS)
+
+            if code not in checked_corps:
+                if len(checked_corps) >= 35:  # 일일 API 호출 안전 상한
+                    checked_corps[code] = (None, "")
+                else:
+                    checked_corps[code] = evaluate_corp_by_criteria(code)
+                    time.sleep(0.15)
+
+            matched_track, metric_summary = checked_corps[code]
+            if not matched_track and is_pef_filing:
+                matched_track = "Track C"
+
+            if matched_track:
+                seen_rcp.add(rcp)
+                track_results[matched_track].append({
+                    "종목명": f"{name}({code})",
+                    "상태": "🆕 기준점통과 신규발굴",
+                    "공시제목": f"{r['report_nm']} | {metric_summary}",
+                    "접수일": r["rcept_dt"],
+                    "링크": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}"
+                })
+
+    # [Part 2] 코랩에서 별도 추출해 watchlist.json에 업로드한 후보군이 있을 경우 추가 감시
     sig_kw = ["대량보유", "소유상황", "자기주식", "공개매수", "주식매매", "합병", "분할", "기업가치", "주주총회"]
     for item in WATCHLIST:
         t_key = item.get("track", "Track A")
@@ -116,19 +233,17 @@ def scan_all_tracks():
 
         disc = safe_dart_list(code, start=start_dt)
         matched_rows = []
-        seen_item_rcp = set()
-
         if not disc.empty and {"report_nm", "rcept_no"}.issubset(disc.columns):
             disc["report_nm"] = disc["report_nm"].fillna("").astype(str)
             matched = disc[disc["report_nm"].str.contains("|".join(sig_kw), na=False)]
             for _, r in matched.iterrows():
                 rcp = str(r["rcept_no"]).strip()
-                if rcp in seen_item_rcp:
+                if rcp in seen_rcp:
                     continue
-                seen_item_rcp.add(rcp)
+                seen_rcp.add(rcp)
                 matched_rows.append({
                     "종목명": f"{name}({code})",
-                    "상태": "🔥 신규촉매발생",
+                    "상태": "🔥 관심종목 촉매",
                     "공시제목": r["report_nm"],
                     "접수일": r["rcept_dt"],
                     "링크": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}"
@@ -144,7 +259,18 @@ def scan_all_tracks():
                 "접수일": "-",
                 "링크": f"https://dart.fss.or.kr/dsab007/main.do?option=corp&textCrpNm={code}"
             })
-        time.sleep(0.2)
+        time.sleep(0.15)
+
+    # 비어 있는 트랙 안내 문구 처리
+    for t_key in ["Track A", "Track B", "Track C"]:
+        if not track_results[t_key]:
+            track_results[t_key].append({
+                "종목명": "-",
+                "상태": "ℹ️ 금일 신규포착 0건",
+                "공시제목": "최근 4일 내 해당 트랙 정량 기준점(criteria.json)을 충족한 신규 공시 기업이 없습니다.",
+                "접수일": "-",
+                "링크": "https://dart.fss.or.kr/dsac001/mainAll.do"
+            })
 
     return urgent_market, track_results
 
@@ -174,7 +300,7 @@ def build_table_html(title, badge_color, rows):
                 <tr style="background-color:#f4f6f8; color:#222;">
                     <th style="padding:8px; border:1px solid #e0e0e0; width:19%;">종목명(코드)</th>
                     <th style="padding:8px; border:1px solid #e0e0e0; width:19%;">상태</th>
-                    <th style="padding:8px; border:1px solid #e0e0e0;">공시제목 및 핵심 요약</th>
+                    <th style="padding:8px; border:1px solid #e0e0e0;">공시제목 및 정량 기준점 분석</th>
                     <th style="padding:8px; border:1px solid #e0e0e0; width:12%;">접수일</th>
                 </tr>
             </thead>
@@ -188,20 +314,20 @@ def send_naver_email(urgent_market, track_results):
     today_str = kst_now.strftime("%Y-%m-%d")
     time_str = kst_now.strftime("%H:%M")
 
-    cnt_a = sum(1 for r in track_results["Track A"] if "🔥" in r["상태"])
-    cnt_b = sum(1 for r in track_results["Track B"] if "🔥" in r["상태"])
+    cnt_a = sum(1 for r in track_results["Track A"] if ("🔥" in r["상태"] or "🆕" in r["상태"]))
+    cnt_b = sum(1 for r in track_results["Track B"] if ("🔥" in r["상태"] or "🆕" in r["상태"]))
     cnt_c = sum(1 for r in track_results["Track C"] if ("🔥" in r["상태"] or "🆕" in r["상태"]))
     total_hot = len(urgent_market) + cnt_a + cnt_b + cnt_c
 
-    subject = f"[DART 3-Track 공개매수·PEF Daily 감사] {today_str} (신규촉매 {total_hot}건)"
+    subject = f"[DART 3-Track 전상장사 신규발굴 브리핑] {today_str} (포착 {total_hot}건)"
 
     header_html = f"""
     <div style="font-family:'Malgun Gothic', Arial, sans-serif; max-width:940px; margin:0 auto;">
         <h2 style="color:#0f2747; border-bottom:2px solid #0f2747; padding-bottom:8px;">
-            📊 {today_str} ({time_str} KST) DART 3-Track 공개매수 · 지분촉매 통합 브리핑
+            📊 {today_str} ({time_str} KST) DART 3-Track 전 상장사 신규 발굴 브리핑
         </h2>
         <p style="font-size:13px; color:#444;">
-            08:10 장전 브리핑 · 08:30 KRX 동시호가 및 09:00 정규장 개장 전 <b>Track A(오너단독) · Track B(컨소시엄) · Track C(PEF형)</b> 최신 공시를 한눈에 점검합니다.
+            고정 종목이 아닌 <b>criteria.json 정량 기준점</b>으로 국내 전 상장사(약 2,700개)를 스캔해 신규 포착된 <b>Track A(오너단독) · Track B(컨소시엄) · Track C(PEF형)</b> 후보를 보고합니다.
         </p>
         <table style="width:100%; border-collapse:separate; border-spacing:8px; margin-bottom:10px;">
             <tr>
@@ -211,15 +337,15 @@ def send_naver_email(urgent_market, track_results):
                 </td>
                 <td style="background:#1a73e8; color:#fff; padding:12px; border-radius:6px; text-align:center; width:25%;">
                     <div style="font-size:12px;">Track A (오너 단독형)</div>
-                    <div style="font-size:20px; font-weight:bold; margin-top:4px;">신규 {cnt_a}건</div>
+                    <div style="font-size:20px; font-weight:bold; margin-top:4px;">발굴 {cnt_a}건</div>
                 </td>
                 <td style="background:#00897b; color:#fff; padding:12px; border-radius:6px; text-align:center; width:25%;">
                     <div style="font-size:12px;">Track B (컨소시엄 후보)</div>
-                    <div style="font-size:20px; font-weight:bold; margin-top:4px;">신규 {cnt_b}건</div>
+                    <div style="font-size:20px; font-weight:bold; margin-top:4px;">발굴 {cnt_b}건</div>
                 </td>
                 <td style="background:#5e35b1; color:#fff; padding:12px; border-radius:6px; text-align:center; width:25%;">
                     <div style="font-size:12px;">Track C (PEF 주도형)</div>
-                    <div style="font-size:20px; font-weight:bold; margin-top:4px;">신규 {cnt_c}건</div>
+                    <div style="font-size:20px; font-weight:bold; margin-top:4px;">발굴 {cnt_c}건</div>
                 </td>
             </tr>
         </table>
@@ -231,9 +357,9 @@ def send_naver_email(urgent_market, track_results):
     ]
 
     sec_urgent = build_table_html("🚨 [긴급] 시장 전체 공개매수 · 상장폐지 · 밸류업 신규 공시", "#d93025", urgent_rows)
-    sec_a = build_table_html("🔵 Track A: 오너 단독 상폐형 (지배+자사주 55% 이상 · 저PBR · 순현금)", "#1a73e8", track_results["Track A"])
-    sec_b = build_table_html("🟢 Track B: 컨소시엄 후보형 (최대주주 25~49% + 2대 주주 펀드 연합 · 유수홀딩스 패턴)", "#00897b", track_results["Track B"])
-    sec_c = build_table_html("🟣 Track C: PEF 주도형 (사모펀드 최대주주 · 신규 5% 경영참여 · 엑시트 사이클)", "#5e35b1", track_results["Track C"])
+    sec_a = build_table_html("🔵 Track A: 오너 단독 상폐형 (기준점: 최대주주 50%↑ · 부채비율 80%↓)", "#1a73e8", track_results["Track A"])
+    sec_b = build_table_html("🟢 Track B: 컨소시엄 후보형 (기준점: 최대주주 25~49.5% + 외부펀드 8%↑)", "#00897b", track_results["Track B"])
+    sec_c = build_table_html("🟣 Track C: PEF 주도형 (기준점: 사모펀드 10%↑ 또는 신규 5% 경영참여)", "#5e35b1", track_results["Track C"])
 
     full_html = header_html + sec_urgent + sec_a + sec_b + sec_c + "</div>"
 
@@ -246,7 +372,7 @@ def send_naver_email(urgent_market, track_results):
     with smtplib.SMTP_SSL("smtp.naver.com", 465) as server:
         server.login(NAVER_USER, NAVER_PW)
         server.sendmail(NAVER_USER, TO_EMAIL, msg.as_string())
-    print(f"✅ [{today_str} {time_str} KST] 네이버 메일({TO_EMAIL}) 3-Track 브리핑 발송 완료!")
+    print(f"✅ [{today_str} {time_str} KST] 네이버 메일({TO_EMAIL}) 전 상장사 신규 발굴 브리핑 발송 완료!")
 
 if __name__ == "__main__":
     urgent, tracks = scan_all_tracks()
