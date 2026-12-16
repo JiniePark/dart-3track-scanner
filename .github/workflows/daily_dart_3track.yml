@@ -1,9 +1,11 @@
-name: Daily DART 3-Track Catalyst Mailer (Naver)
+name: Daily DART 3-Track Catalyst Mailer (08:30 & 19:30 KST)
 
 on:
   schedule:
-    # UTC 23:05 (일~목) = 한국시간(KST) 평일 월~금 오전 08:05 트리거 -> 08:10 전후 naver.com 도착
-    - cron: '5 23 * * 0-4'
+    # 08:30 KST (장 시작 전) = UTC 23:30 (일~목 -> 한국시간 월~금)
+    - cron: '30 23 * * 0-4'
+    # 19:30 KST (18시 공시 마감 이후) = UTC 10:30 (월~금 -> 한국시간 월~금)
+    - cron: '30 10 * * 1-5'
   workflow_dispatch:
 
 jobs:
