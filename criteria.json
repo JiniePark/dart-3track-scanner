@@ -3,6 +3,12 @@
   "daily_scan_days": 7,
   "max_corps_to_evaluate": 80,
   "require_positive_net_cash": true,
+  "realtime_alert": {
+    "min_contract_sales_ratio_pct": 10.0,
+    "strong_contract_sales_ratio_pct": 20.0,
+    "exclude_spac_and_reit": true,
+    "alert_bearish_for_all_market": false
+  },
   "hard_pass_tracks": {
     "track_a_owner_delist": {
       "description": "오너 고지분·저부채·순현금 양수 엄격 돌파형",
