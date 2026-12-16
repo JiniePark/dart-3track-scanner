@@ -2,22 +2,30 @@
   "screening_lookback_days": 90,
   "daily_scan_days": 7,
   "max_corps_to_evaluate": 80,
-  "track_a_owner_delist": {
-    "description": "오너 단독 상폐·자사주 소각형 (기준 완화 및 파싱 정상화)",
-    "min_major_share_pct": 45.0,
-    "max_debt_ratio_pct": 85.0
-  },
-  "track_b_consortium": {
-    "description": "최대주주 + 외부 펀드 연합 컨소시엄형 (외부펀드 5% 진입부터 포착)",
-    "min_major_share_pct": 25.0,
-    "max_major_share_pct": 49.5,
-    "min_external_fund_pct": 5.0
-  },
-  "track_c_pef_driven": {
-    "description": "PEF 주도 경영참여형 (약식·공모운용사 제외로 정밀화)",
-    "min_pef_share_pct": 10.0,
-    "exclude_simple_filing": true,
-    "pef_keywords": ["사모", "PEF", "인베스트", "파트너스", "캐피탈", "에쿼티", "유한회사", "유암코", "Fund", "펀드"],
-    "exclude_fund_names": ["삼성자산운용", "미래에셋자산운용", "KB자산운용", "한국투자신탁운용", "신한자산운용", "한화자산운용", "NH-Amundi", "키움투자자산운용", "교보악사자산운용"]
+  "require_positive_net_cash": true,
+  "hard_pass_tracks": {
+    "track_a_owner_delist": {
+      "description": "오너 고지분·저부채·순현금 양수 엄격 돌파형",
+      "min_major_share_pct": 50.0,
+      "max_debt_ratio_pct": 70.0,
+      "min_net_cash_eok": 1.0
+    },
+    "track_b_consortium": {
+      "description": "최대주주 중간구간 + 외부 PEF/펀드 확실 진입 + 순현금 양수형",
+      "min_major_share_pct": 27.0,
+      "max_major_share_pct": 48.5,
+      "min_external_fund_pct": 6.5,
+      "max_debt_ratio_pct": 75.0,
+      "min_net_cash_eok": 1.0
+    },
+    "track_c_pef_driven": {
+      "description": "PEF 주도 경영참여·지분 12%↑ + 순현금 양수 엄격형",
+      "min_pef_share_pct": 12.0,
+      "min_net_cash_eok": 1.0,
+      "exclude_simple_filing": true,
+      "exclude_financial_sectors": true,
+      "pef_keywords": ["사모", "PEF", "인베스트", "파트너스", "캐피탈", "에쿼티", "유한회사", "유암코", "Fund", "펀드"],
+      "exclude_fund_names": ["삼성자산운용", "미래에셋자산운용", "KB자산운용", "한국투자신탁운용", "신한자산운용", "한화자산운용", "NH-Amundi", "키움투자자산운용", "교보악사자산운용"]
+    }
   }
 }
