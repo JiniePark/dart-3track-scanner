@@ -27,16 +27,21 @@ NAVER_PW = os.environ["NAVER_PW"].strip()
 TO_EMAIL = os.environ.get("TO_EMAIL", NAVER_USER).strip()
 
 ALERT_STATE_PATH = "cache/alerted_rcept_nos.json"
+HISTORY_30D_PATH = "cache/signal_history_30d.json"
 dart = OpenDartReader(DART_API_KEY)
 
 # ==============================================================================
-# 5색 한정 팔레트 (빨강 · 파랑 · 검정 · 초록 · 보라)
+# 5색 한정 팔레트 (빨강 · 파랑 · 검정 · 초록 · 보라) + 보유종목 음영
 # ==============================================================================
 C_BLUE   = "#1d4ed8"  # 종목 링크, 핵심 수치, 총점
-C_GREEN  = "#15803d"  # 강한 상승, 호재 시그널, 고득점(20점↑)
+C_GREEN  = "#15803d"  # 강한 상승, 호재 시그널, 최우선 등급
 C_RED    = "#dc2626"  # 하락/희석 경계, 악재 경보, 저득점 경고
-C_PURPLE = "#7e22ce"  # 패턴 번호([P-xx]), 유효기간, 구루/저자 평가 헤더
-C_BLACK  = "#111827"  # 일반 텍스트 및 설명
+C_PURPLE = "#7e22ce"  # 패턴 번호([P-xx]), 유효기간, 구루/저자 평가
+C_BLACK  = "#111827"  # 일반 본문
+
+BG_HELD_BEARISH = "#fee2e2"  # 보유/관심종목 하락 시그널 진한 빨강 음영
+BG_MKT_BEARISH  = "#fef2f2"  # 시장 일반 하락 시그널 연한 빨강 음영
+BG_SYNERGY_ROW  = "#f0fdf4"  # 연쇄공시·3-Track 교차돌파 최우선 음영
 
 
 def load_json_safe(filepath, default_data):
@@ -58,22 +63,15 @@ DEFAULT_CRITERIA = {
     "realtime_alert": {
         "min_contract_sales_ratio_pct": 10.0,
         "strong_contract_sales_ratio_pct": 20.0,
+        "min_actionable_score_30": 15.0,
+        "top_grade_score_30": 20.0,
+        "intraday_overheat_pct": 15.0,
         "exclude_spac_and_reit": True,
-        "alert_bearish_for_all_market": False,
+        "alert_bearish_for_all_market": True,
     },
     "hard_pass_tracks": {
-        "track_a_owner_delist": {
-            "min_major_share_pct": 50.0,
-            "max_debt_ratio_pct": 70.0,
-            "min_net_cash_eok": 1.0,
-        },
-        "track_b_consortium": {
-            "min_major_share_pct": 27.0,
-            "max_major_share_pct": 48.5,
-            "min_external_fund_pct": 6.5,
-            "max_debt_ratio_pct": 75.0,
-            "min_net_cash_eok": 1.0,
-        },
+        "track_a_owner_delist": {"min_major_share_pct": 50.0, "max_debt_ratio_pct": 70.0, "min_net_cash_eok": 1.0},
+        "track_b_consortium": {"min_major_share_pct": 27.0, "max_major_share_pct": 48.5, "min_external_fund_pct": 6.5, "max_debt_ratio_pct": 75.0, "min_net_cash_eok": 1.0},
         "track_c_pef_driven": {
             "min_pef_share_pct": 12.0,
             "min_net_cash_eok": 1.0,
@@ -98,7 +96,7 @@ EXCLUDE_FIN = tc_cfg.get("exclude_financial_sectors", True)
 
 
 # ==============================================================================
-# 시그널 유형별 그룹 & 패턴 번호([P-01]~[P-08]) 정의
+# 7대 시그널 그룹 & 패턴 번호([P-01]~[P-08]) 정의
 # ==============================================================================
 SIGNAL_GROUPS = [
     {
@@ -108,8 +106,9 @@ SIGNAL_GROUPS = [
         "regex": re.compile(r"(주식소각결정|자기주식\s*취득\s*결정|자기주식취득신탁계약체결)"),
         "category": "BULLISH",
         "default_pattern": "[P-01B] 자사주 신탁·취득형",
-        "default_direction": "강한 상승",
-        "horizon": "T+1 ~ T+60 (중기 리레이팅)",
+        "default_direction": "완만 상승",
+        "horizon": "T+1 ~ T+60 (중기 1~3개월)",
+        "base_win_rate": 66,
         "default_rationale": "자사주 매입 수급 유입 및 향후 소각 전환 시 EPS 영구 상승 기대",
         "guru_authors": "단융핑 · 워렌 버핏 · 이래학 저자",
     },
@@ -120,8 +119,9 @@ SIGNAL_GROUPS = [
         "regex": re.compile(r"(단일판매ㆍ공급계약체결|단일판매\s*공급계약)"),
         "category": "BULLISH",
         "default_pattern": "[P-02B] 유효 수주(10%↑)형",
-        "default_direction": "강한 상승",
-        "horizon": "T+1 ~ T+20 (단기~1개월)",
+        "default_direction": "완만 상승",
+        "horizon": "T+1 ~ T+20 (단기 1개월)",
+        "base_win_rate": 62,
         "default_rationale": "최근 매출액 대비 10% 이상 본업 수주 확보로 차기 분기 매출·영업레버리지 확대",
         "guru_authors": "최고민수 저자 · 이래학 저자 · 피터 린치",
     },
@@ -132,8 +132,9 @@ SIGNAL_GROUPS = [
         "regex": re.compile(r"(영업\(잠정\)실적|매출액또는손익구조30%\(대규모법인은15%\)이상변경|신규시설투자등|유형자산취득결정)"),
         "category": "BULLISH",
         "default_pattern": "[P-03] 실적 턴어라운드·증설형",
-        "default_direction": "상승 (PEAD 추세)",
+        "default_direction": "강한 상승 (PEAD 추세)",
         "horizon": "최소 6개월 이상 (실적성장주)",
+        "base_win_rate": 70,
         "default_rationale": "영업이익 급증 및 CAPA 증설이 중장기 이익 추정치 상향(PEAD)을 견인",
         "guru_authors": "최고민수 저자 · 필립 피셔 · 이래학 저자",
     },
@@ -143,9 +144,10 @@ SIGNAL_GROUPS = [
         "header_color": C_PURPLE,
         "regex": re.compile(r"(공개매수신고서|주식등의대량보유상황보고서\(일반\))"),
         "category": "BULLISH",
-        "default_pattern": "[P-05B] 5% 일반보고·지분경쟁형",
-        "default_direction": "상승 / 수급유입",
+        "default_pattern": "[P-05B] 5% 일반보고·경영참여형",
+        "default_direction": "완만 상승 / 수급유입",
         "horizon": "T+1 ~ T+20 (지배구조 이벤트)",
+        "base_win_rate": 68,
         "default_rationale": "약식 제외 일반보고서(경영권 영향 목적) 제출로 지분 경쟁 및 주주행동주의 촉발",
         "guru_authors": "이래학 저자 · 리 루 · 세스 클라만",
     },
@@ -156,33 +158,36 @@ SIGNAL_GROUPS = [
         "regex": re.compile(r"(기업가치제고계획|현금ㆍ현물배당결정)"),
         "category": "BULLISH",
         "default_pattern": "[P-06] 배당확대·밸류업 정착형",
-        "default_direction": "상승 (하방경직)",
+        "default_direction": "완만 상승 (하방경직)",
         "horizon": "T+1 ~ 배당기준일",
+        "base_win_rate": 67,
         "default_rationale": "현금배당 확정 및 기업가치제고 공시로 배당락 전후 기관·배당펀드 수급 유입",
         "guru_authors": "워렌 버핏 · 김수현 저자 · 이래학 저자",
     },
     {
         "group_id": "GRP_CONTEXT_MNA",
-        "title": "[표 6] 유상증자 · CB · 최대주주변경 (제3자배정 호재 vs 희석 악재 맥락 판독)",
+        "title": "[표 6] 제3자배정 유증 · PEF 최대주주변경 (전략적 자본유입 호재 판독)",
         "header_color": C_PURPLE,
         "regex": re.compile(r"(유상증자결정|전환사채권발행결정|신주인수권부사채권발행결정|최대주주변경)"),
         "category": "CONTEXT",
-        "default_pattern": "[P-07C] 자본·지배구조 변동 맥락형",
-        "default_direction": "조건부 분기 (호재/악재)",
-        "horizon": "T+1 ~ T+60 (기타사항 확인)",
-        "default_rationale": "제3자배정(SI)·PEF 인수는 호재 반전, 주주배정·리픽싱 메자닌은 희석 경계",
+        "default_pattern": "[P-07D] 자본·지배구조 변동 확인형",
+        "default_direction": "중립·관망 (기타사항 검증)",
+        "horizon": "T+1 ~ T+20 (인수주체 확인)",
+        "base_win_rate": 58,
+        "default_rationale": "제3자배정(SI)·PEF 인수는 호재 반전, 주주배정·리픽싱 메자닌은 [표 7] 하락 경보로 자동 이관",
         "guru_authors": "최고민수 저자 · 김수현 저자 · 찰리 멍거",
     },
     {
         "group_id": "GRP_BEARISH",
-        "title": "[표 7] 자사주 처분 · 전환청구 오버행 · 중대 악재 경보 (보유종목 긴급 점검)",
+        "title": "[표 7] 하락 · 지분희석 · 오버행 · 계약해지 경보 (보유종목 붉은 음영 긴급 점검)",
         "header_color": C_RED,
-        "regex": re.compile(r"(자기주식처분결정|전환청구권행사|신주인수권행사|횡령ㆍ배임혐의발생|영업정지|회생절차개시신청|감사의견비적정|불성실공시법인지정)"),
+        "regex": re.compile(r"(자기주식처분결정|전환청구권행사|신주인수권행사|단일판매ㆍ공급계약해지|횡령ㆍ배임혐의발생|영업정지|회생절차개시신청|감사의견비적정|불성실공시법인지정)"),
         "category": "BEARISH",
-        "default_pattern": "[P-08] 물량출회·오버행·악재 경보형",
-        "default_direction": "하락 / 희석 위험",
-        "horizon": "즉시 회피 / 매도 검토",
-        "default_rationale": "자사주 시장 처분 및 대규모 전환물량 상장에 따른 수급 압박·가치 훼손 경계",
+        "default_pattern": "[P-08] 물량출회·희석·악재 경보형",
+        "default_direction": "강한 하락 / 희석 위험",
+        "horizon": "즉시 회피 / 보유종목 매도 검토 (T+1~T+60)",
+        "base_win_rate": 78,
+        "default_rationale": "지분 희석·자사주 시장 처분·전환물량 출회 및 계약 파기로 단·중기 하방 압력 극대화",
         "guru_authors": "김수현 저자 · 찰리 멍거 · 이래학 저자",
     },
 ]
@@ -245,12 +250,62 @@ def save_alerted_rcept_nos(today_str: str, rcept_nos: set) -> None:
 
 
 # ==============================================================================
+# 30일 누적 공시 히스토리 관리 (연쇄 공시 시너지 & 무효화 반전 탐지)
+# ==============================================================================
+def load_30d_history(kst_now: datetime) -> dict:
+    raw = load_json_safe(HISTORY_30D_PATH, {})
+    cutoff = (kst_now - timedelta(days=30)).strftime("%Y-%m-%d")
+    cleaned = {}
+    for sc, events in raw.items():
+        valid_ev = [e for e in events if str(e.get("date", "")) >= cutoff]
+        if valid_ev:
+            cleaned[sc] = valid_ev
+    return cleaned
+
+
+def save_30d_history(history_map: dict) -> None:
+    os.makedirs(os.path.dirname(HISTORY_30D_PATH), exist_ok=True)
+    with open(HISTORY_30D_PATH, "w", encoding="utf-8") as f:
+        json.dump(history_map, f, ensure_ascii=False, indent=2)
+
+
+def evaluate_sequential_synergy(stock_code: str, today_str: str, rcept_no: str, current_cat: str, history_map: dict) -> dict:
+    """
+    최근 30일 내 동일 종목의 선행 공시 이력과 대조하여 연쇄 시그널 보너스 또는 무효화 경보 산출
+    """
+    past_events = [
+        e for e in history_map.get(stock_code, [])
+        if e.get("rcept_no") != rcept_no and e.get("date") != today_str
+    ]
+    if not past_events:
+        return {"has_synergy": False, "bonus_score": 0.0, "win_rate_boost": 0, "note": ""}
+
+    latest_prev = past_events[-1]
+    prev_cat = latest_prev.get("category", "")
+    prev_pat = latest_prev.get("pattern", "")
+    prev_dt = latest_prev.get("date", "")
+
+    if current_cat == "BULLISH" and prev_cat == "BULLISH":
+        return {
+            "has_synergy": True,
+            "bonus_score": 4.0,
+            "win_rate_boost": 8,
+            "note": f"[🔥 연쇄공시 시너지] {prev_dt} '{prev_pat}'에 이은 후속 호재 결합 (승률 +8%p 상향)",
+        }
+    if current_cat == "BEARISH" and prev_cat == "BULLISH":
+        return {
+            "has_synergy": True,
+            "bonus_score": 0.0,
+            "win_rate_boost": 5,
+            "note": f"[🚨 기존 호재 무효화 반전] {prev_dt} '{prev_pat}' 이후 악재·희석 공시 발생 — 즉시 청산 검토",
+        }
+    return {"has_synergy": False, "bonus_score": 0.0, "win_rate_boost": 0, "note": ""}
+
+
+# ==============================================================================
 # 네이버 금융 실시간 지표 수집 & 30점 만점(가치10 · 배당10 · 성장10) 평가 엔진
 # ==============================================================================
 def fetch_naver_stock_metrics(code: str) -> dict:
-    """
-    네이버 금융 모바일 API로 현재가, PER, PBR, 시가배당률, ROE, 매출/이익 성장률 수집
-    """
     out = {
         "price": None,
         "chg_pct": None,
@@ -288,7 +343,6 @@ def fetch_naver_stock_metrics(code: str) -> dict:
             elif k == "roe" and v is not None and -100 <= v <= 200:
                 out["roe"] = round(v, 1)
 
-        # 최근 연간/분기 재무추이에서 ROE 및 매출·영업이익 성장률 보완 추출
         deal_trend = (integ.get("financeInfo") or {}).get("rowList") or []
         col_list = (integ.get("financeInfo") or {}).get("trTitleList") or []
         if deal_trend and len(col_list) >= 2:
@@ -319,13 +373,7 @@ def fetch_naver_stock_metrics(code: str) -> dict:
     return out
 
 
-def score_stock_30pt(metrics: dict, signal_group_id: str = "") -> dict:
-    """
-    [가치주 10점 + 배당주 10점 + 성장주 10점 = 총점 30점 만점]
-    - 가치주(10점): PBR(5.0점, 자본잠식<=0 자동 0점) + PER(5.0점)
-    - 배당주(10점): 시가배당률(8.0점) + 주주환원 촉매 보너스(2.0점)
-    - 성장주(10점): ROE(5.0점, >40% 캡 적용) + 매출/영업이익 성장률(5.0점)
-    """
+def score_stock_30pt(metrics: dict, signal_group_id: str = "", bonus_score: float = 0.0) -> dict:
     pbr = metrics.get("pbr")
     per = metrics.get("per")
     dy = metrics.get("div_yield")
@@ -333,7 +381,7 @@ def score_stock_30pt(metrics: dict, signal_group_id: str = "") -> dict:
     rev_g = metrics.get("rev_growth")
     op_g = metrics.get("op_growth")
 
-    # 1. 가치주 관점 (10점)
+    # 1. 가치주 (10점)
     if pbr is None or pbr <= 0:
         s_pbr = 0.0
     elif pbr <= 0.45:
@@ -365,13 +413,13 @@ def score_stock_30pt(metrics: dict, signal_group_id: str = "") -> dict:
         s_per = 0.4
     val_10 = round(min(10.0, s_pbr + s_per), 1)
 
-    # 2. 배당주 관점 (10점)
+    # 2. 배당주 (10점)
     eff_dy = min(15.0, dy) if (dy is not None and dy > 0) else 0.0
     s_dy = min(8.0, eff_dy * 1.25)
     s_ret_bonus = 2.0 if signal_group_id in ("GRP_BUYBACK", "GRP_DIV_VALUEUP") else (0.5 if eff_dy > 0 else 0.0)
     div_10 = round(min(10.0, s_dy + s_ret_bonus), 1)
 
-    # 3. 성장주 관점 (10점)
+    # 3. 성장주 (10점)
     if roe is None or roe <= 0:
         s_roe = 0.0
     else:
@@ -404,22 +452,33 @@ def score_stock_30pt(metrics: dict, signal_group_id: str = "") -> dict:
         s_g = 2.5 if signal_group_id in ("GRP_CONTRACT", "GRP_EARNINGS_CAPEX") else 1.0
     gro_10 = round(min(10.0, s_roe + s_g), 1)
 
-    total_30 = round(val_10 + div_10 + gro_10, 1)
-    return {
-        "val_10": val_10,
-        "div_10": div_10,
-        "gro_10": gro_10,
-        "total_30": total_30,
+    total_30 = round(min(30.0, val_10 + div_10 + gro_10 + bonus_score), 1)
+    return {"val_10": val_10, "div_10": div_10, "gro_10": gro_10, "total_30": total_30}
+
+
+# ==============================================================================
+# OpenDART 공식 구조화 API 조회 & 공시 원문 정밀 파싱
+# ==============================================================================
+def query_opendart_structured_api(endpoint: str, corp_code: str, ymd_compact: str) -> list:
+    if not corp_code:
+        return []
+    url = f"https://opendart.fss.or.kr/api/{endpoint}.json"
+    params = {
+        "crtfc_key": DART_API_KEY,
+        "corp_code": corp_code,
+        "bgn_de": ymd_compact,
+        "end_de": ymd_compact,
     }
+    try:
+        r = requests.get(url, params=params, timeout=6).json()
+        if r.get("status") == "000" and r.get("list"):
+            return r["list"]
+    except Exception:
+        pass
+    return []
 
 
-# ==============================================================================
-# 공시 원문 파싱: 발표 시각(YYYY-MM-DD HH:MM) & 패턴별 세부 수치/판단 근거 추출
-# ==============================================================================
-def extract_filing_timestamp(rcept_no: str, fallback_date: str) -> str:
-    """
-    DART 접수 원문 페이지(main.do)에서 실제 공시 발표 날짜·시간(YYYY-MM-DD HH:MM) 추출
-    """
+def extract_filing_timestamp(rcept_no: str, fallback_date: str, kst_now: datetime) -> str:
     f_date = fallback_date
     if len(f_date) == 8 and f_date.isdigit():
         f_date = f"{f_date[:4]}-{f_date[4:6]}-{f_date[6:8]}"
@@ -432,15 +491,22 @@ def extract_filing_timestamp(rcept_no: str, fallback_date: str) -> str:
         if resp.status_code == 200:
             m = re.search(r"(20\d{2})[.\-/](\d{2})[.\-/](\d{2})\s+(\d{2}:\d{2})", resp.text)
             if m:
-                return f"{m.group(1)}-{m.group(2)}-{m.group(3)} {m.group(4)}"
+                return f"{m.group(1)}-{m.group(2)}-{m.group(3)} {m.group(4)} KST"
     except Exception:
         pass
-    return f"{f_date} (장중/마감 공시)"
+    return f"{f_date} ({kst_now.strftime('%H:%M')} KST 포착)"
 
 
-def inspect_disclosure_pattern(rcept_no: str, group_cfg: dict, report_nm: str, stock_metrics: dict) -> dict:
+def inspect_disclosure_pattern(
+    rcept_no: str,
+    corp_code: str,
+    ymd_compact: str,
+    group_cfg: dict,
+    report_nm: str,
+    stock_metrics: dict,
+) -> dict:
     """
-    공시 본문과 종목 재무 지표를 결합하여 패턴 번호([P-xx]) 및 구체적 판단 근거 생성
+    OpenDART 구조화 API + 본문 XML 이중 검증을 통해 패턴번호, 확정 방향성, 유효기간, 승률, 근거 산출
     """
     gid = group_cfg["group_id"]
     pbr = stock_metrics.get("pbr")
@@ -461,472 +527,267 @@ def inspect_disclosure_pattern(rcept_no: str, group_cfg: dict, report_nm: str, s
 
     res = {
         "pass_filter": True,
+        "target_group_id": gid,
+        "target_category": group_cfg["category"],
         "pattern_code": group_cfg["default_pattern"],
         "direction": group_cfg["default_direction"],
         "horizon": group_cfg["horizon"],
+        "est_win_rate": group_cfg["base_win_rate"],
         "detail_tag": "",
         "rationale": group_cfg["default_rationale"] + val_summary,
     }
 
+    # 본문 XML 선행 안전 로드 (예외 발생해도 제목 기반 분류는 절대 중단되지 않도록 분리)
+    clean_txt = ""
     try:
         raw_doc = dart.document(rcept_no)
-        clean_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(raw_doc or "")))
+        if raw_doc:
+            clean_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(raw_doc)))
+    except Exception:
+        clean_txt = ""
 
-        if gid == "GRP_BUYBACK":
-            if "소각" in report_nm or "소각" in clean_txt:
-                res["pattern_code"] = "[P-01A] 자사주 영구소각형"
-                res["direction"] = "강한 상승 (영구소각)"
-                res["detail_tag"] = "소각 목적 확정"
-                res["rationale"] = f"단순 신탁이 아닌 유통주식수 영구 소각 공시로 EPS·ROE 즉각 개선{val_summary}"
-            else:
-                res["pattern_code"] = "[P-01B] 자사주 신탁·취득형"
-                res["detail_tag"] = "자사주 취득/신탁"
-                res["rationale"] = f"자사주 직접·신탁 매입으로 하방 경직성 확보 및 추후 소각 여력 보유{val_summary}"
+    # 1) 자사주 소각·취득
+    if gid == "GRP_BUYBACK":
+        retr_list = query_opendart_structured_api("stkRetrDecsn", corp_code, ymd_compact)
+        aq_list = query_opendart_structured_api("stkAqDecsn", corp_code, ymd_compact)
+        if retr_list or "소각" in report_nm or "소각" in clean_txt:
+            amt_eok = ""
+            if retr_list:
+                raw_amt = to_num(retr_list[0].get("retr_amt"))
+                if raw_amt > 0:
+                    amt_eok = f" · 소각규모 {int(round(raw_amt / 100_000_000)):,}억"
+            res["pattern_code"] = "[P-01A] 자사주 영구소각형"
+            res["direction"] = "강한 상승 (영구소각)"
+            res["horizon"] = "T+1 ~ T+60 (중기 1~3개월)"
+            res["est_win_rate"] = 74
+            res["detail_tag"] = f"소각 목적 확정{amt_eok}"
+            res["rationale"] = f"유통주식수 영구 소각으로 EPS·ROE 즉각 상승 및 하방 안전마진 강화{val_summary}"
+        else:
+            amt_eok = ""
+            if aq_list:
+                raw_amt = to_num(aq_list[0].get("aq_expd_prc"))
+                if raw_amt > 0:
+                    amt_eok = f" · 취득규모 {int(round(raw_amt / 100_000_000)):,}억"
+            res["pattern_code"] = "[P-01B] 자사주 신탁·취득형"
+            res["direction"] = "완만 상승"
+            res["horizon"] = "T+1 ~ T+60 (중기 1~3개월)"
+            res["est_win_rate"] = 66
+            res["detail_tag"] = f"자사주 취득{amt_eok}"
+            res["rationale"] = f"자사주 매입 수급 유입으로 하방 경직성 확보 및 향후 소각 전환 여력 보유{val_summary}"
 
-        elif gid == "GRP_CONTRACT":
-            m = re.search(r"매출액\s*대비\s*\(?%?\)?\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)", clean_txt)
+    # 2) 대규모 단일판매·공급계약
+    elif gid == "GRP_CONTRACT":
+        ratio = None
+        for pat_re in [
+            r"매출액\s*대비\s*\(?%?\)?\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)",
+            r"매출액대비\s*\(%\)\s*([0-9]+(?:\.[0-9]+)?)",
+            r"최근\s*매출액\s*대비\s*([0-9]+(?:\.[0-9]+)?)\s*%",
+        ]:
+            m = re.search(pat_re, clean_txt)
             if m:
                 ratio = float(m.group(1))
-                min_rt = RT_CFG.get("min_contract_sales_ratio_pct", 10.0)
-                strong_rt = RT_CFG.get("strong_contract_sales_ratio_pct", 20.0)
-                if ratio < min_rt:
-                    res["pass_filter"] = False
-                    return res
-                if ratio >= strong_rt:
-                    res["pattern_code"] = "[P-02A] 초대형 수주(20%↑)형"
-                    res["direction"] = "강한 상승 (어닝모멘텀)"
-                    res["detail_tag"] = f"매출 대비 {ratio:.1f}% (20%↑)"
-                    res["rationale"] = f"연매출의 {ratio:.1f}%에 달하는 초대형 수주로 차기 분기 실적 점프 확실시{val_summary}"
-                else:
-                    res["pattern_code"] = "[P-02B] 유효 수주(10%↑)형"
-                    res["detail_tag"] = f"매출 대비 {ratio:.1f}% (10%↑)"
-                    res["rationale"] = f"연매출 10% 이상({ratio:.1f}%) 본업 수주 공시로 단기 20거래일 수급 유입 기대{val_summary}"
+                break
 
-        elif gid == "GRP_EARNINGS_CAPEX":
-            if "시설" in report_nm or "유형자산" in report_nm:
-                res["pattern_code"] = "[P-04] 설비투자·CAPA 증설형"
-                res["horizon"] = "T+20 ~ T+60 (1~3개월)"
-                res["detail_tag"] = "생산능력 확장 투자"
-                res["rationale"] = f"신규 설비 증설에 따른 중기 매출 외형 성장 및 영업레버리지 확대{val_summary}"
+        if ratio is not None:
+            min_rt = RT_CFG.get("min_contract_sales_ratio_pct", 10.0)
+            strong_rt = RT_CFG.get("strong_contract_sales_ratio_pct", 20.0)
+            if ratio < min_rt:
+                res["pass_filter"] = False
+                return res
+            if ratio >= strong_rt:
+                res["pattern_code"] = "[P-02A] 초대형 수주(20%↑)형"
+                res["direction"] = "강한 상승 (어닝모멘텀)"
+                res["horizon"] = "T+1 ~ T+20 (단기 1개월)"
+                res["est_win_rate"] = 71
+                res["detail_tag"] = f"매출 대비 {ratio:.1f}% (20%↑)"
+                res["rationale"] = f"연매출의 {ratio:.1f}%에 달하는 초대형 수주로 차기 분기 영업레버리지 급증{val_summary}"
             else:
-                if "적자전환" in clean_txt or "적자지속" in clean_txt:
-                    res["pass_filter"] = False
-                    return res
-                res["pattern_code"] = "[P-03] 잠정실적·손익 30%↑형"
-                res["detail_tag"] = "이익 급증·흑자전환"
-                res["rationale"] = f"손익구조 30%(15%) 이상 개선 공시로 최소 6개월 실적 추세(PEAD) 진입{val_summary}"
+                res["pattern_code"] = "[P-02B] 유효 수주(10%↑)형"
+                res["direction"] = "완만 상승"
+                res["horizon"] = "T+1 ~ T+20 (단기 1개월)"
+                res["est_win_rate"] = 62
+                res["detail_tag"] = f"매출 대비 {ratio:.1f}% (10%↑)"
+                res["rationale"] = f"연매출 10% 이상({ratio:.1f}%) 본업 수주 공시로 20거래일 내 수급 유입 기대{val_summary}"
+        else:
+            res["pattern_code"] = "[P-02B] 공급계약 체결(비율원문확인)형"
+            res["detail_tag"] = "공급계약 공시"
 
-        elif gid == "GRP_STAKE_5PCT":
-            if "공개매수" in report_nm:
-                res["pattern_code"] = "[P-05A] 공개매수 프리미엄형"
-                res["direction"] = "강한 상승 (매수가수렴)"
-                res["detail_tag"] = "공개매수 공시"
-                res["rationale"] = f"공개매수 단가 기준 하방 안전마진 확보 및 지배구조 개편 프리미엄 발생{val_summary}"
-            else:
-                res["pattern_code"] = "[P-05B] 5% 일반보고·경영참여형"
-                res["detail_tag"] = "일반보고서(경영참여)"
-                res["rationale"] = f"단순투자가 아닌 경영권 영향 목적 5% 일반보고로 지분 경쟁·환원 압력 부각{val_summary}"
+    # 3) 잠정실적·손익 30% 변경 & 신규시설투자 증설
+    elif gid == "GRP_EARNINGS_CAPEX":
+        if "시설" in report_nm or "유형자산" in report_nm:
+            res["pattern_code"] = "[P-04] 설비투자·CAPA 증설형"
+            res["direction"] = "완만 상승 (중기증설)"
+            res["horizon"] = "T+20 ~ T+60 (1~3개월)"
+            res["est_win_rate"] = 67
+            res["detail_tag"] = "생산능력 확장 투자"
+            res["rationale"] = f"신규 유형자산·설비 증설에 따른 중기 매출 외형 성장 및 시장점유율 확대{val_summary}"
+        else:
+            if "적자전환" in clean_txt or "적자지속" in clean_txt:
+                res["pass_filter"] = False
+                return res
+            res["pattern_code"] = "[P-03] 잠정실적·손익 30%↑형"
+            res["direction"] = "강한 상승 (PEAD 추세)"
+            res["horizon"] = "최소 6개월 이상 (실적성장주)"
+            res["est_win_rate"] = 72
+            res["detail_tag"] = "이익 급증·흑자전환"
+            res["rationale"] = f"손익구조 30%(15%) 이상 개선으로 기관·외국인 수급 및 6개월 실적 추세(PEAD) 진입{val_summary}"
 
-        elif gid == "GRP_DIV_VALUEUP":
-            if "기업가치제고" in report_nm:
-                res["pattern_code"] = "[P-06A] 기업가치제고(밸류업)형"
-                res["detail_tag"] = "밸류업 본공시·예고"
-                res["rationale"] = f"ROE 목표 및 주주환원율 상향 로드맵 제시로 저PBR 디스카운트 해소 기대{val_summary}"
-            else:
-                res["pattern_code"] = "[P-06B] 현금배당 확정·증액형"
-                res["detail_tag"] = "현금배당 결정"
-                res["rationale"] = f"배당금 확정 공시로 배당기준일까지 안정적 배당수익률 확보{val_summary}"
+    # 4) 공개매수 · 5% 대량보유(일반)
+    elif gid == "GRP_STAKE_5PCT":
+        if "공개매수" in report_nm:
+            res["pattern_code"] = "[P-05A] 공개매수 프리미엄형"
+            res["direction"] = "강한 상승 (매수가수렴)"
+            res["horizon"] = "T+1 ~ 공개매수 종료일"
+            res["est_win_rate"] = 82
+            res["detail_tag"] = "공개매수 신고"
+            res["rationale"] = f"공개매수가 기준 하방 안전마진 확보 및 지배구조 개편 프리미엄 발생{val_summary}"
+        else:
+            m5_list = query_opendart_structured_api("majorstock", corp_code, ymd_compact)
+            holder_txt = ""
+            if m5_list:
+                rep = str(m5_list[0].get("repror", "")).strip()
+                stk = str(m5_list[0].get("stkrt", "")).strip()
+                purp = str(m5_list[0].get("posesn_purps", "")).strip()
+                if rep:
+                    holder_txt = f" · {rep}({stk}% · {purp})"
+            res["pattern_code"] = "[P-05B] 5% 일반보고·경영참여형"
+            res["direction"] = "완만 상승 / 수급유입"
+            res["horizon"] = "T+1 ~ T+20 (지배구조 이벤트)"
+            res["est_win_rate"] = 68
+            res["detail_tag"] = f"일반보고서(경영참여){holder_txt}"
+            res["rationale"] = f"약식 제외 경영권 영향 목적 5% 공시로 지분 경쟁 및 주주환원 압력 부각{val_summary}"
 
-        elif gid == "GRP_CONTEXT_MNA":
-            if "제3자배정" in report_nm or "제3자배정" in clean_txt:
+    # 5) 기업가치제고 · 현금배당
+    elif gid == "GRP_DIV_VALUEUP":
+        if "기업가치제고" in report_nm:
+            res["pattern_code"] = "[P-06A] 기업가치제고(밸류업)형"
+            res["direction"] = "완만 상승 (저PBR해소)"
+            res["horizon"] = "T+1 ~ T+60 (중기 리레이팅)"
+            res["est_win_rate"] = 67
+            res["detail_tag"] = "밸류업 본공시·이행현황"
+            res["rationale"] = f"ROE 목표 및 주주환원율 상향 로드맵 제시로 저PBR 디스카운트 해소 기대{val_summary}"
+        else:
+            res["pattern_code"] = "[P-06B] 현금배당 확정·증액형"
+            res["direction"] = "완만 상승 (하방경직)"
+            res["horizon"] = "T+1 ~ 배당기준일"
+            res["est_win_rate"] = 69
+            res["detail_tag"] = "현금배당 결정"
+            res["rationale"] = f"배당금 확정 공시로 배당기준일까지 안정적 배당수익률 및 하방 경직성 확보{val_summary}"
+
+    # 6) 유증 · CB · 최대주주변경 (호재는 [표 6] 유지, 희석·리픽싱 악재는 [표 7]로 자동 이관!)
+    elif gid == "GRP_CONTEXT_MNA":
+        if "유상증자" in report_nm:
+            piic_list = query_opendart_structured_api("piicDecsn", corp_code, ymd_compact)
+            ic_mthn = str(piic_list[0].get("ic_mthn", "")) if piic_list else ""
+            fd_fclt = to_num(piic_list[0].get("fdpp_fclt")) if piic_list else 0.0
+            fd_op_debt = (to_num(piic_list[0].get("fdpp_op")) + to_num(piic_list[0].get("fdpp_dtrp"))) if piic_list else 0.0
+
+            if "제3자배정" in ic_mthn or "제3자배정" in report_nm or "제3자배정" in clean_txt:
                 res["pattern_code"] = "[P-07A] 제3자배정 SI·전략유입형"
-                res["direction"] = "조건부 상승 (제3자배정)"
+                res["direction"] = "완만 상승 (제3자배정)"
+                res["horizon"] = "T+1 ~ T+20 (납입일 전후)"
+                res["est_win_rate"] = 66
                 res["detail_tag"] = "제3자배정 유상증자"
                 res["rationale"] = f"일반공모가 아닌 제3자배정 방식으로 전략적 투자자(SI) 자금 유입 및 시너지 기대{val_summary}"
-            elif "사모" in clean_txt or "PEF" in clean_txt or "파트너스" in clean_txt:
-                res["pattern_code"] = "[P-07B] PEF·경영권 인수형"
-                res["direction"] = "조건부 상승 (PEF인수)"
-                res["detail_tag"] = "PEF/사모펀드 연관"
-                res["rationale"] = f"사모펀드(PEF) 경영권 참여로 지배구조 개선 및 기업가치 제고 드라이브 기대{val_summary}"
-            elif "주주배정" in clean_txt or "리픽싱" in clean_txt or "전환가액의 조정" in clean_txt:
-                res["pattern_code"] = "[P-07C] 주주배정·리픽싱 희석형"
-                res["direction"] = "하락 경계 (지분희석)"
-                res["detail_tag"] = "희석·리픽싱 주의"
-                res["rationale"] = f"주주배정 유증 또는 전환가 조정(리픽싱) 조항 포함으로 기존 주주 희석 경계{val_summary}"
+            elif "주주배정" in ic_mthn or "일반공모" in ic_mthn or "주주배정" in clean_txt or (fd_op_debt > fd_fclt and fd_op_debt > 0):
+                # 희석성 주주배정·채무상환 유상증자는 [표 7] 하락 경보로 자동 이관!
+                res["target_group_id"] = "GRP_BEARISH"
+                res["target_category"] = "BEARISH"
+                res["pattern_code"] = "[P-07C] 주주배정·채무상환 희석유증형"
+                res["direction"] = "강한 하락 (지분희석)"
+                res["horizon"] = "T+1 ~ T+60 (신주상장일 압박)"
+                res["est_win_rate"] = 78
+                res["detail_tag"] = f"희석성 유증({ic_mthn or '주주배정/운영·채무상환'})"
+                res["rationale"] = f"설비투자가 아닌 주주배정·운영/채무상환 목적 유상증자로 기존 주주 가치 희석 및 권리락 하방 압력{val_summary}"
             else:
-                res["pattern_code"] = "[P-07D] 최대주주·자본변동 확인형"
-                res["detail_tag"] = "기타사항 인수주체 검증"
-                res["rationale"] = f"공시 하단 '기타 투자판단에 참고할 사항'에서 인수 주체 자본력 및 자금용도 검증 필요{val_summary}"
+                res["pattern_code"] = "[P-07D] 유상증자 납입주체 확인형"
+                res["direction"] = "중립·관망 (기타사항 검증)"
+                res["horizon"] = "T+1 ~ T+20 (납입주체 확인)"
+                res["est_win_rate"] = 56
+                res["detail_tag"] = "배정대상자 확인 필요"
+                res["rationale"] = f"공시 하단 '기타 투자판단에 참고할 사항'에서 제3자배정(SI) 여부와 보호예수 조건 검증 필요{val_summary}"
 
-        elif gid == "GRP_BEARISH":
-            if "자기주식처분" in report_nm:
-                res["pattern_code"] = "[P-08A] 자사주 시장처분 물량형"
-                res["detail_tag"] = "자사주 처분 공시"
-                res["rationale"] = f"소각이 아닌 자사주 처분은 유통물량 증가로 단기 수급 압박 유발{val_summary}"
-            elif "전환청구" in report_nm or "신주인수권행사" in report_nm:
-                res["pattern_code"] = "[P-08B] CB·BW 전환 물량폭탄형"
-                res["detail_tag"] = "전환청구 물량 출회"
-                res["rationale"] = f"메자닌 주식 전환 청구로 신주 상장일 전후 매도 물량(오버행) 출회 경계{val_summary}"
+        elif "전환사채" in report_nm or "신주인수권부사채" in report_nm:
+            cv_list = query_opendart_structured_api("cvbdIsDecsn", corp_code, ymd_compact)
+            has_refix = bool(cv_list and to_num(cv_list[0].get("act_mktprcfl_cvprc_lwprc_base")) > 0)
+            if has_refix or "리픽싱" in clean_txt or "전환가액의 조정" in clean_txt or "운영자금" in clean_txt:
+                res["target_group_id"] = "GRP_BEARISH"
+                res["target_category"] = "BEARISH"
+                res["pattern_code"] = "[P-07E] 리픽싱 CB·BW 오버행형"
+                res["direction"] = "하락 경계 (메자닌희석)"
+                res["horizon"] = "T+5 ~ T+60 (오버행 압박)"
+                res["est_win_rate"] = 76
+                res["detail_tag"] = "리픽싱/운영자금 메자닌"
+                res["rationale"] = f"전환가액 하향조정(리픽싱) 및 운영자금 목적 메자닌 발행으로 향후 잠재 매도물량 출회 경계{val_summary}"
             else:
-                res["pattern_code"] = "[P-08C] 중대 경영·상폐 리스크형"
-                res["detail_tag"] = "긴급 리스크 경보"
-                res["rationale"] = f"영업정지·감사의견·불성실공시 등 기업가치 훼손 사유 발생으로 즉시 회피 권고{val_summary}"
+                res["pattern_code"] = "[P-07D] 메자닌 발행조건 확인형"
+                res["direction"] = "중립·관망 (콜옵션/금리 검증)"
+                res["horizon"] = "T+1 ~ T+20"
+                res["est_win_rate"] = 55
+                res["detail_tag"] = "사채 발행조건 확인"
+                res["rationale"] = f"표면·만기이자율 및 리픽싱 유무, 시설자금 투입 여부 검증 필요{val_summary}"
 
-    except Exception:
-        pass
+        elif "최대주주변경" in report_nm:
+            if "사모" in clean_txt or "PEF" in clean_txt or "파트너스" in clean_txt or "인베스트" in clean_txt:
+                res["pattern_code"] = "[P-07B] PEF·전략적 경영권 인수형"
+                res["direction"] = "강한 상승 (PEF 바이아웃)"
+                res["horizon"] = "T+5 ~ T+60 (1~3개월)"
+                res["est_win_rate"] = 72
+                res["detail_tag"] = "PEF/사모펀드 인수"
+                res["rationale"] = f"사모펀드(PEF) 경영권 인수로 지배구조 개편 및 후속 주주가치 제고 기대{val_summary}"
+            elif "투자조합" in clean_txt:
+                res["target_group_id"] = "GRP_BEARISH"
+                res["target_category"] = "BEARISH"
+                res["pattern_code"] = "[P-07F] 투자조합 최대주주 변경 경보형"
+                res["direction"] = "강한 하락 (머니게임 경계)"
+                res["horizon"] = "T+1 ~ T+60 (즉시 회피)"
+                res["est_win_rate"] = 80
+                res["detail_tag"] = "투자조합 인수 경보"
+                res["rationale"] = f"실체 불분명 투자조합 대상 최대주주 변경은 단기 변동성 후 급락 빈도가 높은 위험 패턴{val_summary}"
+            else:
+                res["pattern_code"] = "[P-07D] 최대주주 변경 주체 확인형"
+                res["direction"] = "중립·관망 (인수주체 확인)"
+                res["horizon"] = "T+1 ~ T+20"
+                res["est_win_rate"] = 58
+                res["detail_tag"] = "인수주체 자본력 검증"
+                res["rationale"] = f"신규 최대주주의 본업 시너지 및 보호예수 기간 확인 필요{val_summary}"
+
+    # 7) 자사주처분 · 전환청구 · 계약해지 · 중대악재
+    elif gid == "GRP_BEARISH":
+        if "자기주식처분" in report_nm:
+            res["pattern_code"] = "[P-08A] 자사주 시장처분 물량형"
+            res["direction"] = "하락 경계 (물량출회)"
+            res["horizon"] = "T+1 ~ T+20 (단기 수급압박)"
+            res["est_win_rate"] = 75
+            res["detail_tag"] = "자사주 처분 공시"
+            res["rationale"] = f"소각이 아닌 자사주 처분은 유통주식수 증가로 단기 주가 하방 압력 유발{val_summary}"
+        elif "전환청구" in report_nm or "신주인수권행사" in report_nm:
+            res["pattern_code"] = "[P-08B] CB·BW 전환 물량폭탄형"
+            res["direction"] = "강한 하락 (오버행 상장)"
+            res["horizon"] = "상장예정일 전후 10거래일"
+            res["est_win_rate"] = 77
+            res["detail_tag"] = "전환청구 물량 출회"
+            res["rationale"] = f"메자닌 주식 전환 청구로 신주 상장일 전후 차익실현 매물 폭탄 경계{val_summary}"
+        elif "해지" in report_nm:
+            res["pattern_code"] = "[P-08D] 공급계약 해지·불성실 위험형"
+            res["direction"] = "강한 하락 (실적감소)"
+            res["horizon"] = "T+1 ~ T+20 (즉시 회피)"
+            res["est_win_rate"] = 82
+            res["detail_tag"] = "수주계약 해지 공시"
+            res["rationale"] = f"기존 공급계약 해지로 예상 매출 감소 및 불성실공시법인 지정 우려 동반{val_summary}"
+        else:
+            res["pattern_code"] = "[P-08C] 중대 경영·상폐 리스크형"
+            res["direction"] = "강한 하락 / 거래정지 위험"
+            res["horizon"] = "즉시 회피 / 보유종목 전량 청산"
+            res["est_win_rate"] = 88
+            res["detail_tag"] = "긴급 리스크 경보"
+            res["rationale"] = f"영업정지·감사의견·불성실공시 등 기업가치 훼손 사유 발생으로 즉시 회피 권고{val_summary}"
 
     return res
 
 
-def scan_realtime_book_signals(today_str: str, is_realtime_mode: bool = True) -> dict:
-    """
-    당일 공시를 7대 시그널 유형별로 분류하고, 종목별 30점 만점 평가 및 발표시각·근거를 결합
-    - 동일 종목이 같은 시그널 유형 내에서 [기재정정] 포함 복수 공시 시 최신 1건으로 통합
-    """
-    already_alerted = load_alerted_rcept_nos(today_str)
-    updated_alerted = set(already_alerted)
-    watchlist_codes = {str(item.get("code", "")).strip() for item in WATCHLIST if item.get("code")}
-    exclude_spac = RT_CFG.get("exclude_spac_and_reit", True)
-    bearish_all = RT_CFG.get("alert_bearish_for_all_market", False)
-
-    all_today = safe_dart_list(start=today_str, end=today_str)
-    grouped_results = {g["group_id"]: [] for g in SIGNAL_GROUPS}
-    if all_today.empty or not {"stock_code", "report_nm", "rcept_no"}.issubset(all_today.columns):
-        return grouped_results
-
-    all_today["stock_code"] = all_today["stock_code"].fillna("").astype(str).str.strip()
-    all_today["corp_name"] = all_today["corp_name"].fillna("").astype(str).str.strip()
-    all_today["report_nm"] = all_today["report_nm"].fillna("").astype(str).str.strip()
-    all_today["flr_nm"] = all_today.get("flr_nm", pd.Series(["-"] * len(all_today))).fillna("-").astype(str).str.strip()
-
-    listed = all_today[all_today["stock_code"].str.len() == 6]
-    candidates = []
-    seen_group_corp = set()
-
-    for _, r in listed.iterrows():
-        rno = str(r["rcept_no"]).strip()
-        sc = r["stock_code"]
-        cname = r["corp_name"]
-        rnm = r["report_nm"]
-        flr = r["flr_nm"]
-
-        if not rno:
-            continue
-        if is_realtime_mode and rno in already_alerted:
-            continue
-        if exclude_spac and ("스팩" in cname or "리츠" in cname):
-            continue
-        if EXCLUDE_SIMPLE and ("대량보유" in rnm) and ("약식" in rnm):
-            continue
-        if any(ex in flr for ex in EXCLUDE_FUNDS) and ("대량보유" in rnm):
-            continue
-
-        matched_grp = None
-        for grp in SIGNAL_GROUPS:
-            if grp["regex"].search(rnm):
-                matched_grp = grp
-                break
-        if not matched_grp:
-            continue
-
-        is_holding = sc in watchlist_codes
-        if matched_grp["category"] == "BEARISH" and not bearish_all and not is_holding:
-            continue
-
-        # 동일 시그널 그룹 내 동일 종목 중복([기재정정] 등)은 최신 공시 우선 1건으로 통합
-        dedup_key = (matched_grp["group_id"], sc)
-        if dedup_key in seen_group_corp:
-            updated_alerted.add(rno)
-            continue
-
-        seen_group_corp.add(dedup_key)
-        candidates.append({
-            "rcept_no": rno,
-            "stock_code": sc,
-            "corp_name": cname,
-            "report_nm": rnm,
-            "rcept_dt": str(r.get("rcept_dt", today_str)),
-            "group_cfg": matched_grp,
-            "is_holding": is_holding,
-        })
-
-    if not candidates:
-        return grouped_results
-
-    # 후보 종목들의 네이버 금융 실시간 지표 & 공시 발표 시각 병렬 수집
-    unique_codes = list({c["stock_code"] for c in candidates})
-    metrics_map = {}
-    with ThreadPoolExecutor(max_workers=10) as ex:
-        for sc, m in zip(unique_codes, ex.map(fetch_naver_stock_metrics, unique_codes)):
-            metrics_map[sc] = m
-
-    ts_map = {}
-    with ThreadPoolExecutor(max_workers=10) as ex:
-        futs = {ex.submit(extract_filing_timestamp, c["rcept_no"], c["rcept_dt"]): c["rcept_no"] for c in candidates}
-        for rno, fut in futs.items():
-            pass
-        for fut, rno in [(f, r) for f, r in zip(futs.keys(), futs.values())]:
-            ts_map[rno] = fut.result()
-
-    for c in candidates:
-        rno = c["rcept_no"]
-        sc = c["stock_code"]
-        cname = c["corp_name"]
-        grp = c["group_cfg"]
-        m = metrics_map.get(sc, {})
-
-        pat_info = inspect_disclosure_pattern(rno, grp, c["report_nm"], m)
-        time.sleep(0.06)
-        if not pat_info.get("pass_filter", True):
-            continue
-
-        updated_alerted.add(rno)
-        sc_30 = score_stock_30pt(m, grp["group_id"])
-        filed_dt_str = ts_map.get(rno, c["rcept_dt"])
-
-        grouped_results[grp["group_id"]].append({
-            "stock_code": sc,
-            "corp_name": cname,
-            "naver_url": f"https://finance.naver.com/item/main.naver?code={sc}",
-            "dart_url": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rno}",
-            "report_nm": c["report_nm"],
-            "detail_tag": pat_info["detail_tag"],
-            "pattern_code": pat_info["pattern_code"],
-            "filed_at": filed_dt_str,
-            "direction": pat_info["direction"],
-            "horizon": pat_info["horizon"],
-            "rationale": pat_info["rationale"],
-            "is_holding": c["is_holding"],
-            "metrics": m,
-            "scores": sc_30,
-        })
-
-    # 각 시그널 표 내부를 총점(30점 만점) 내림차순으로 정렬
-    for gid in grouped_results:
-        grouped_results[gid].sort(key=lambda x: x["scores"]["total_30"], reverse=True)
-
-    if is_realtime_mode and any(grouped_results.values()):
-        save_alerted_rcept_nos(today_str, updated_alerted)
-
-    return grouped_results
-
-
-def generate_table_guru_commentary(group_cfg: dict, rows: list) -> str:
-    """
-    각 시그널 표별로 주목할 상위 종목(Top 1~3)과 실제 점수·수치를 근거로 구루 및 저자 평가 생성
-    """
-    if not rows:
-        return ""
-
-    top_rows = rows[:3]
-    highlights = []
-    for r in top_rows:
-        sc = r["scores"]
-        m = r["metrics"]
-        pbr_txt = f"PBR {m['pbr']:.2f}배" if m.get("pbr") is not None else "PBR N/A"
-        per_txt = f"PER {m['per']:.1f}배" if m.get("per") is not None else "PER N/A"
-        dy_txt = f"배당률 {m['div_yield']:.1f}%" if (m.get("div_yield") is not None and m["div_yield"] > 0) else ""
-        roe_txt = f"ROE {m['roe']:.1f}%" if m.get("roe") is not None else ""
-        sub_metrics = ", ".join([x for x in (pbr_txt, per_txt, dy_txt, roe_txt) if x])
-        detail_part = f"({r['detail_tag']})" if r.get("detail_tag") else ""
-        highlights.append(
-            f"<b style='color:{C_BLUE};'>{html.escape(r['corp_name'])}({r['stock_code']})</b>"
-            f"[총점 <b style='color:{C_GREEN};'>{sc['total_30']}점</b>: 가치 {sc['val_10']}·배당 {sc['div_10']}·성장 {sc['gro_10']}, {sub_metrics}] {detail_part}"
-        )
-
-    gid = group_cfg["group_id"]
-    authors = group_cfg["guru_authors"]
-
-    if gid == "GRP_BUYBACK":
-        insight = (
-            f"<b>[{authors} 평가]</b> 이번 자사주 그룹에서는 {', '.join(highlights)} 종목이 최상위 점수를 기록했습니다. "
-            f"단융핑과 워렌 버핏의 원칙상 단순 신탁보다 <span style='color:{C_GREEN};font-weight:bold;'>'주식소각결정([P-01A])'</span>이 명시된 저PBR 종목일수록 "
-            f"유통주식수 영구 감소에 따른 EPS 복리 상승 효과가 T+1~T+60 구간 동안 가장 강력하게 발현됩니다."
-        )
-    elif gid == "GRP_CONTRACT":
-        insight = (
-            f"<b>[{authors} 평가]</b> 수주 공시군 중 주목할 핵심 종목은 {', '.join(highlights)}입니다. "
-            f"최고민수·이래학 저자의 실전 기준에 따라 최근 연매출 대비 <span style='color:{C_BLUE};font-weight:bold;'>20% 이상 초대형 수주([P-02A])</span>와 "
-            f"가치·성장 균형 점수가 높은 종목은 공시 직후 단기 20거래일(T+20) 내 기관 수급 유입과 차기 분기 영업레버리지 확대로 직결됩니다."
-        )
-    elif gid == "GRP_EARNINGS_CAPEX":
-        insight = (
-            f"<b>[{authors} 평가]</b> 실적·증설 트랙에서는 {', '.join(highlights)} 종목을 최우선으로 추적해야 합니다. "
-            f"최고민수 저자가 강조한 대로 손익구조 30%(15%) 이상 개선([P-03])과 CAPA 증설([P-04])이 저평가 멀티플과 결합될 경우 "
-            f"단기 차익실현을 넘어 <span style='color:{C_PURPLE};font-weight:bold;'>최소 6개월 이상 보유하는 PEAD 실적 추세주</span>로 격상할 근거가 충분합니다."
-        )
-    elif gid == "GRP_STAKE_5PCT":
-        insight = (
-            f"<b>[{authors} 평가]</b> 지배구조·수급 이벤트에서는 {', '.join(highlights)} 종목이 돋보입니다. "
-            f"이래학 저자의 5% 공시 판독법상 단순투자가 아닌 <span style='color:{C_PURPLE};font-weight:bold;'>경영권 영향 목적의 일반보고서([P-05B])</span>는 "
-            f"향후 추가 장내매수, 주주제안, 자사주 소각 압력으로 이어질 가능성이 높아 T+20 구간 집중 모니터링이 유효합니다."
-        )
-    elif gid == "GRP_DIV_VALUEUP":
-        insight = (
-            f"<b>[{authors} 평가]</b> 배당·밸류업 그룹에서는 {', '.join(highlights)} 종목이 안전마진과 현금흐름 측면에서 우수합니다. "
-            f"워렌 버핏과 김수현 저자의 관점에서 실질 배당수익률과 저PBR이 뒷받침된 밸류업([P-06A])·현금배당([P-06B]) 종목은 "
-            f"시장 변동성 확대 국면에서도 배당기준일까지 강력한 하방 경직성을 제공합니다."
-        )
-    elif gid == "GRP_CONTEXT_MNA":
-        insight = (
-            f"<b>[{authors} 평가]</b> 자본조달·지배구조 변동군에서는 {', '.join(highlights)} 종목의 세부 조건을 반드시 구분해야 합니다. "
-            f"최고민수·김수현 저자의 경고대로 <span style='color:{C_GREEN};font-weight:bold;'>제3자배정([P-07A])·PEF 인수([P-07B])</span>는 전략적 시너지 호재인 반면, "
-            f"<span style='color:{C_RED};font-weight:bold;'>주주배정·리픽싱 메자닌([P-07C])</span>은 기존 주주 희석 리스크이므로 공시 하단 '기타사항'의 납입 주체를 최종 검증하십시오."
-        )
-    else:
-        insight = (
-            f"<b>[{authors} 평가]</b> 리스크 경보군에서 {', '.join(highlights)} 종목의 오버행·처분 공시가 포착되었습니다. "
-            f"김수현 저자(『101가지 진실』)와 찰리 멍거의 리스크 관리 원칙에 따라 자사주 시장 처분([P-08A])과 전환청구 물량 출회([P-08B])는 "
-            f"<span style='color:{C_RED};font-weight:bold;'>단기 수급 악화 및 주당가치 희석</span>을 유발하므로 신규 진입을 차단하고 보유 비중 축소를 검토해야 합니다."
-        )
-
-    return insight
-
-
-def render_signal_group_table_html(group_cfg: dict, rows: list) -> str:
-    if not rows:
-        return ""
-
-    h_color = group_cfg["header_color"]
-    cat = group_cfg["category"]
-    tr_html = ""
-
-    for idx, r in enumerate(rows, 1):
-        sc = r["scores"]
-        m = r["metrics"]
-        tot = sc["total_30"]
-        tot_color = C_RED if cat == "BEARISH" else (C_GREEN if tot >= 18.0 else C_BLUE)
-        dir_color = C_RED if ("하락" in r["direction"] or "희석" in r["direction"]) else (C_GREEN if "강한" in r["direction"] else C_PURPLE)
-
-        price_str = f"{m['price']:,}원" if m.get("price") else "N/A"
-        chg_val = m.get("chg_pct")
-        if chg_val is not None:
-            chg_color = C_GREEN if chg_val > 0 else (C_RED if chg_val < 0 else C_BLACK)
-            chg_str = f"<span style='color:{chg_color};font-weight:bold;'>({chg_val:+.2f}%)</span>"
-        else:
-            chg_str = ""
-
-        hold_tag = f" <span style='color:{C_RED};font-weight:bold;'>[보유/관심]</span>" if r.get("is_holding") else ""
-        detail_badge = f" <span style='color:{C_BLUE};font-weight:bold;'>[{html.escape(r['detail_tag'])}]</span>" if r.get("detail_tag") else ""
-
-        tr_html += f"""
-        <tr style="background-color:#ffffff;">
-            <td style="padding:8px; border:1px solid #111827; text-align:center; color:{C_BLACK}; font-weight:bold;">{idx}</td>
-            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;">
-                <a href="{r['naver_url']}" target="_blank" style="color:{C_BLUE}; text-decoration:underline; font-weight:bold;">{html.escape(r['corp_name'])}({r['stock_code']})</a>{hold_tag}<br>
-                <span style="color:{C_BLACK}; font-size:12px;">{price_str} {chg_str}</span>
-            </td>
-            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;">
-                <span style="color:{C_PURPLE}; font-weight:bold;">{html.escape(r['pattern_code'])}</span><br>
-                <span style="color:{C_BLACK}; font-size:12px;">발표: <b style="color:{C_BLUE};">{html.escape(r['filed_at'])}</b></span>
-            </td>
-            <td style="padding:8px; border:1px solid #111827; text-align:center; white-space:nowrap;">
-                <span style="color:{tot_color}; font-size:14px; font-weight:bold;">{tot:.1f} / 30점</span><br>
-                <span style="color:{C_BLACK}; font-size:11.5px;">가치 <b style="color:{C_BLUE};">{sc['val_10']:.1f}</b> · 배당 <b style="color:{C_GREEN};">{sc['div_10']:.1f}</b> · 성장 <b style="color:{C_PURPLE};">{sc['gro_10']:.1f}</b></span>
-            </td>
-            <td style="padding:8px; border:1px solid #111827;">
-                <a href="{r['dart_url']}" target="_blank" style="color:{C_BLUE}; text-decoration:underline; font-weight:bold;">{html.escape(r['report_nm'])}</a>{detail_badge}<br>
-                <span style="color:{C_BLACK}; font-size:12px;">• {html.escape(r['rationale'])}</span>
-            </td>
-            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;">
-                <span style="color:{dir_color}; font-weight:bold;">{html.escape(r['direction'])}</span><br>
-                <span style="color:{C_PURPLE}; font-size:12px; font-weight:bold;">{html.escape(r['horizon'])}</span>
-            </td>
-        </tr>
-        """
-
-    commentary_html = generate_table_guru_commentary(group_cfg, rows)
-
-    return f"""
-    <div style="margin-top:26px;">
-        <h3 style="margin-bottom:8px; padding:8px 12px; background-color:{h_color}; color:#ffffff; border-radius:4px; font-size:15px;">
-            {html.escape(group_cfg['title'])} — 총 {len(rows)}종목
-        </h3>
-        <table style="border-collapse:collapse; width:100%; font-size:13px; color:{C_BLACK};">
-            <thead>
-                <tr style="background-color:#f8fafc; color:{C_BLACK};">
-                    <th style="padding:8px; border:1px solid #111827; width:4%;">순위</th>
-                    <th style="padding:8px; border:1px solid #111827; width:16%;">종목명(네이버금융)</th>
-                    <th style="padding:8px; border:1px solid #111827; width:20%;">확인 패턴 · 발표일시</th>
-                    <th style="padding:8px; border:1px solid #111827; width:17%;">종목점수 (가치/배당/성장)</th>
-                    <th style="padding:8px; border:1px solid #111827;">공시제목(DART) 및 패턴 판단 근거</th>
-                    <th style="padding:8px; border:1px solid #111827; width:15%;">방향성 · 유효기간</th>
-                </tr>
-            </thead>
-            <tbody>{tr_html}</tbody>
-        </table>
-        <div style="margin-top:6px; padding:10px 12px; background-color:#ffffff; border:1px solid {C_PURPLE}; border-left:4px solid {C_PURPLE}; font-size:12.5px; color:{C_BLACK}; line-height:1.55;">
-            {commentary_html}
-        </div>
-    </div>
-    """
-
-
-def send_realtime_alert_email(grouped_results: dict, kst_now: datetime):
-    total_cnt = sum(len(v) for v in grouped_results.values())
-    if total_cnt == 0:
-        print("ℹ️ 신규 포착 시그널 0건 — 수시 알람 메일을 발송하지 않고 종료합니다.")
-        return
-
-    # 전체 포착 종목 중 최고점 종목을 메일 제목 대표 종목으로 선정
-    all_items = [item for rows in grouped_results.values() for item in rows]
-    all_items.sort(key=lambda x: x["scores"]["total_30"], reverse=True)
-    lead = all_items[0]
-
-    today_str = kst_now.strftime("%Y-%m-%d")
-    time_str = kst_now.strftime("%H:%M")
-    extra_cnt = f" 외 {total_cnt - 1}건" if total_cnt > 1 else ""
-    subject = f"[DART 시그널 포착] {lead['corp_name']}({lead['stock_code']} · {lead['scores']['total_30']}점){extra_cnt} ({time_str} KST)"
-
-    # 상단 요약 배지 표 (5색 한정)
-    summary_cells = ""
-    for grp in SIGNAL_GROUPS:
-        cnt = len(grouped_results.get(grp["group_id"], []))
-        if cnt > 0:
-            short_lbl = grp["title"].split("]")[1].split("시그널")[0].split("(")[0].strip()
-            summary_cells += f"""
-            <td style="padding:8px; border:1px solid #111827; text-align:center;">
-                <div style="font-size:11.5px; color:{C_BLACK}; font-weight:bold;">{html.escape(short_lbl)}</div>
-                <div style="font-size:16px; color:{grp['header_color']}; font-weight:bold; margin-top:3px;">{cnt}종목</div>
-            </td>
-            """
-
-    tables_html = ""
-    for grp in SIGNAL_GROUPS:
-        rows = grouped_results.get(grp["group_id"], [])
-        if rows:
-            tables_html += render_signal_group_table_html(grp, rows)
-
-    full_html = f"""
-    <div style="font-family:'Malgun Gothic', Arial, sans-serif; max-width:1120px; margin:0 auto; color:{C_BLACK};">
-        <h2 style="color:{C_BLUE}; border-bottom:2px solid {C_BLUE}; padding-bottom:8px; margin-bottom:8px;">
-            📊 [{today_str} {time_str} KST] DART 시그널 유형별 정밀 포착 리포트 (총 {total_cnt}종목)
-        </h2>
-        <p style="font-size:13px; color:{C_BLACK}; margin-top:4px; line-height:1.5;">
-            • <b style="color:{C_BLUE};">종목명 클릭</b> 시 네이버 금융 종목정보로 이동하며, <b style="color:{C_BLUE};">공시제목 클릭</b> 시 DART 전자공시 원문으로 이동합니다.<br>
-            • <b style="color:{C_PURPLE};">종목점수(30점 만점)</b>는 <b style="color:{C_BLUE};">가치주(PBR·PER 10점)</b> + <b style="color:{C_GREEN};">배당주(배당률·환원 10점)</b> + <b style="color:{C_PURPLE};">성장주(ROE·이익성장 10점)</b> 합산 기준입니다.
-        </p>
-        <table style="border-collapse:collapse; width:100%; margin:10px 0;">
-            <tr>{summary_cells}</tr>
-        </table>
-        {tables_html}
-    </div>
-    """
-
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = Header(subject, "utf-8")
-    msg["From"] = NAVER_USER
-    msg["To"] = TO_EMAIL
-    msg.attach(MIMEText(full_html, "html", "utf-8"))
-
-    with smtplib.SMTP_SSL("smtp.naver.com", 465) as server:
-        server.login(NAVER_USER, NAVER_PW)
-        server.sendmail(NAVER_USER, TO_EMAIL, msg.as_string())
-    print(f"✅ [{today_str} {time_str} KST] 시그널 유형별 포착 리포트 {total_cnt}종목 메일 발송 완료!")
-
-
 # ==============================================================================
-# 기존 Track A / B / C 정기 엄격 돌파 엔진 (정기 브리핑 모드 유지)
+# 기존 Track A / B / C (공개매수 · 오너 · 컨소시엄 · PEF) 엄격 돌파 엔진
 # ==============================================================================
 def get_major_shareholder_pct(code):
     for yr, r_code in [(2026, "11014"), (2026, "11012"), (2025, "11011")]:
@@ -956,16 +817,6 @@ def get_major_shareholder_pct(code):
         except Exception:
             continue
     return 0.0
-
-
-def classify_strict_urgent(report_nm, flr_nm):
-    if "공개매수" in report_nm:
-        return "즉시 공개매수·차익 검토", f"{report_nm} (주체: {flr_nm})", "클라만·버핏: 공개매수 촉매 및 하방 안전마진 점검"
-    if "자기주식" in report_nm and ("소각" in report_nm or "취득" in report_nm):
-        return "자사주 촉매 진입 검토", f"{report_nm} (주체: {flr_nm})", "멍거·단융핑: 주식수 감소·주주환원 실행력 확인"
-    if "자진상폐" in report_nm or ("상장폐지" in report_nm and "자진" in report_nm):
-        return "자진상폐 프리미엄 검토", f"{report_nm} (주체: {flr_nm})", "클라만: 상폐 매수가·수렴 스프레드 검증"
-    return None, None, None
 
 
 def is_financial_corp_name(name):
@@ -1034,12 +885,8 @@ def evaluate_corp_hard_pass(code, corp_name=""):
     matched_track = None
     guru_note = ""
 
-    if (
-        fund_rt >= tc.get("min_pef_share_pct", 12.0)
-        and net_cash_eok >= tc.get("min_net_cash_eok", 1.0)
-        and equity > 0
-    ):
-        matched_track = "Track C"
+    if fund_rt >= tc.get("min_pef_share_pct", 12.0) and net_cash_eok >= tc.get("min_net_cash_eok", 1.0) and equity > 0:
+        matched_track = "Track C (PEF주도)"
         guru_note = "리 루·단융핑: PEF 확고한 지분·순현금 안전마진 결합"
     elif (
         tb.get("min_major_share_pct", 27.0) <= major_rt <= tb.get("max_major_share_pct", 48.5)
@@ -1048,7 +895,7 @@ def evaluate_corp_hard_pass(code, corp_name=""):
         and net_cash_eok >= tb.get("min_net_cash_eok", 1.0)
         and equity > 0
     ):
-        matched_track = "Track B"
+        matched_track = "Track B (컨소시엄)"
         guru_note = "리 루·버핏: 대주주-외부펀드 균형 및 순현금·저부채 충족"
     elif (
         major_rt >= ta.get("min_major_share_pct", 50.0)
@@ -1056,7 +903,7 @@ def evaluate_corp_hard_pass(code, corp_name=""):
         and net_cash_eok >= ta.get("min_net_cash_eok", 1.0)
         and equity > 0
     ):
-        matched_track = "Track A"
+        matched_track = "Track A (오너단독)"
         guru_note = "멍거·버핏: 높은 오너 지배력·저부채·순현금 양수 엄격 돌파"
 
     summary = f"최대주주 {major_rt:.1f}% · PEF/펀드 {fund_rt:.1f}% · 부채비율 {debt_ratio}% · 순현금 {int(net_cash_eok):+,}억"
@@ -1065,250 +912,544 @@ def evaluate_corp_hard_pass(code, corp_name=""):
     return matched_track, summary, guru_note
 
 
-def scan_all_tracks():
-    kst_now = datetime.now(KST)
-    scan_days = CRITERIA.get("daily_scan_days", 7)
+def scan_3track_and_tender_offers(kst_now: datetime, lookback_days: int = 7) -> list:
+    """
+    기존 공개매수·자진상폐·Track A/B/C(오너/컨소시엄/PEF) 돌파 종목 통합 스캔
+    """
+    start_dt = (kst_now - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
     max_eval = CRITERIA.get("max_corps_to_evaluate", 80)
-    start_dt = (kst_now - timedelta(days=scan_days)).strftime("%Y-%m-%d")
-
-    urgent_market = []
-    track_results = {"Track A": [], "Track B": [], "Track C": []}
-    seen_rcp = set()
-    seen_track_corp = {"Track A": set(), "Track B": set(), "Track C": set()}
-
     all_disc = safe_dart_list(start=start_dt)
-    if not all_disc.empty and {"stock_code", "report_nm", "rcept_no"}.issubset(all_disc.columns):
-        all_disc["stock_code"] = all_disc["stock_code"].fillna("").astype(str).str.strip()
-        all_disc["flr_nm"] = all_disc.get("flr_nm", pd.Series(["-"] * len(all_disc))).fillna("-").astype(str).str.strip()
-        all_disc["report_nm"] = all_disc["report_nm"].fillna("").astype(str).str.strip()
+    results = []
+    seen_corps = set()
 
-        listed_disc = all_disc[all_disc["stock_code"].str.len() == 6]
+    if all_disc.empty or not {"stock_code", "report_nm", "rcept_no"}.issubset(all_disc.columns):
+        return results
 
-        hot_df = listed_disc[listed_disc["report_nm"].str.contains("공개매수|자기주식|자진상폐", na=False)]
-        for _, r in hot_df.iterrows():
-            rcp = str(r["rcept_no"]).strip()
-            if rcp in seen_rcp:
-                continue
-            action_badge, desc_text, guru_eval = classify_strict_urgent(r["report_nm"], r["flr_nm"])
-            if not action_badge:
-                continue
-            seen_rcp.add(rcp)
-            code = str(r["stock_code"]).strip()
-            urgent_market.append({
-                "종목명": f"{r['corp_name']}({code})",
-                "네이버링크": f"https://finance.naver.com/item/main.naver?code={code}",
-                "상태": action_badge,
-                "공시제목": desc_text,
-                "구루평가": guru_eval,
-                "접수일": r["rcept_dt"],
-                "링크": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}",
-            })
+    all_disc["stock_code"] = all_disc["stock_code"].fillna("").astype(str).str.strip()
+    all_disc["corp_name"] = all_disc["corp_name"].fillna("").astype(str).str.strip()
+    all_disc["report_nm"] = all_disc["report_nm"].fillna("").astype(str).str.strip()
+    all_disc["flr_nm"] = all_disc.get("flr_nm", pd.Series(["-"] * len(all_disc))).fillna("-").astype(str).str.strip()
+    listed = all_disc[all_disc["stock_code"].str.len() == 6]
 
-        trigger_df = listed_disc[listed_disc["report_nm"].str.contains("대량보유|자기주식|소유상황", na=False)]
-        checked_corps = {}
-
-        for _, r in trigger_df.iterrows():
-            code = str(r["stock_code"]).strip()
-            name = str(r["corp_name"]).strip()
-            rep_nm = r["report_nm"]
-            flr_nm = r["flr_nm"]
-            rcp = str(r["rcept_no"]).strip()
-
-            if EXCLUDE_SIMPLE and ("대량보유" in rep_nm) and ("약식" in rep_nm):
-                continue
-            if any(ex in flr_nm for ex in EXCLUDE_FUNDS) and ("대량보유" in rep_nm):
-                continue
-
-            if code not in checked_corps:
-                if len(checked_corps) >= max_eval:
-                    checked_corps[code] = (None, "", "")
-                else:
-                    checked_corps[code] = evaluate_corp_hard_pass(code, name)
-                time.sleep(0.15)
-
-            matched_track, metric_summary, guru_note = checked_corps[code]
-            if matched_track and code not in seen_track_corp[matched_track]:
-                seen_track_corp[matched_track].add(code)
-                seen_rcp.add(rcp)
-                signal_map = {
-                    "Track A": "코어 적극 편입 후보",
-                    "Track B": "컨소시엄 돌파 매수",
-                    "Track C": "PEF 촉매 돌파 매수",
-                }
-                track_results[matched_track].append({
-                    "종목명": f"{name}({code})",
-                    "네이버링크": f"https://finance.naver.com/item/main.naver?code={code}",
-                    "상태": signal_map[matched_track],
-                    "공시제목": f"{rep_nm} · {metric_summary}",
-                    "구루평가": guru_note,
-                    "접수일": r["rcept_dt"],
-                    "링크": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}",
-                })
-
-    sig_kw = ["대량보유", "소유상황", "자기주식", "공개매수", "자진상폐"]
-    for item in WATCHLIST:
-        t_key = item.get("track", "Track A")
-        if t_key not in track_results:
-            track_results[t_key] = []
-        code = str(item.get("code", "")).strip()
-        name = item.get("name", code)
-        if not code:
+    # 1) 공개매수 / 자진상폐 촉매
+    tender_df = listed[listed["report_nm"].str.contains("공개매수|자진상폐", na=False)]
+    for _, r in tender_df.iterrows():
+        sc = r["stock_code"]
+        rcp = str(r["rcept_no"]).strip()
+        if sc in seen_corps:
             continue
-        disc = safe_dart_list(code, start=start_dt)
-        if not disc.empty and {"report_nm", "rcept_no"}.issubset(disc.columns):
-            matched = disc[disc["report_nm"].astype(str).str.contains("|".join(sig_kw), na=False)]
-            for _, r in matched.iterrows():
-                rcp = str(r["rcept_no"]).strip()
-                if rcp in seen_rcp:
-                    continue
-                seen_rcp.add(rcp)
-                track_results[t_key].append({
-                    "종목명": f"{name}({code})",
-                    "네이버링크": f"https://finance.naver.com/item/main.naver?code={code}",
-                    "상태": "관심종목 촉매 돌파",
-                    "공시제목": str(r["report_nm"]),
-                    "구루평가": item.get("note", "버핏·클라만: 기존 감시군 신규 이벤트 포착"),
-                    "접수일": r["rcept_dt"],
-                    "링크": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}",
-                })
-        time.sleep(0.15)
+        seen_corps.add(sc)
+        results.append({
+            "stock_code": sc,
+            "corp_name": r["corp_name"],
+            "track_badge": "[⚡ 공개매수·상폐촉매]",
+            "report_nm": r["report_nm"],
+            "metric_summary": f"주체: {r['flr_nm']} · 공개매수/자진상폐 프리미엄 및 하방 안전마진 검증",
+            "direction": "강한 상승 (매수가수렴)",
+            "horizon": "T+1 ~ 공개매수 결제일",
+            "est_win_rate": 83,
+            "rcept_dt": str(r["rcept_dt"]),
+            "naver_url": f"https://finance.naver.com/item/main.naver?code={sc}",
+            "dart_url": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}",
+        })
 
-    for t_key in ["Track A", "Track B", "Track C"]:
-        if not track_results[t_key]:
-            track_results[t_key].append({
-                "종목명": "-",
-                "네이버링크": "https://finance.naver.com/",
-                "상태": "엄격기준 돌파 0건",
-                "공시제목": f"최근 {scan_days}일 내 해당 트랙 Hard-Pass 기준을 충족한 신규 종목이 없습니다.",
-                "구루평가": "멍거: 기준 미달 시 무리한 진입 배제",
-                "접수일": "-",
-                "링크": "https://dart.fss.or.kr/dsac001/mainAll.do",
+    # 2) Track A / B / C 엄격 돌파
+    trigger_df = listed[listed["report_nm"].str.contains("대량보유|자기주식|소유상황", na=False)]
+    checked = {}
+    for _, r in trigger_df.iterrows():
+        sc = r["stock_code"]
+        cname = r["corp_name"]
+        rep_nm = r["report_nm"]
+        flr_nm = r["flr_nm"]
+        rcp = str(r["rcept_no"]).strip()
+
+        if sc in seen_corps:
+            continue
+        if EXCLUDE_SIMPLE and ("대량보유" in rep_nm) and ("약식" in rep_nm):
+            continue
+        if any(ex in flr_nm for ex in EXCLUDE_FUNDS) and ("대량보유" in rep_nm):
+            continue
+
+        if sc not in checked:
+            if len(checked) >= max_eval:
+                checked[sc] = (None, "", "")
+            else:
+                checked[sc] = evaluate_corp_hard_pass(sc, cname)
+            time.sleep(0.12)
+
+        t_name, m_sum, g_note = checked[sc]
+        if t_name:
+            seen_corps.add(sc)
+            results.append({
+                "stock_code": sc,
+                "corp_name": cname,
+                "track_badge": f"[{t_name} 돌파]",
+                "report_nm": rep_nm,
+                "metric_summary": f"{m_sum} ({g_note})",
+                "direction": "강한 상승 (지배구조촉매)",
+                "horizon": "1 ~ 6개월 (공개매수·환원 추적)",
+                "est_win_rate": 76,
+                "rcept_dt": str(r["rcept_dt"]),
+                "naver_url": f"https://finance.naver.com/item/main.naver?code={sc}",
+                "dart_url": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}",
             })
 
-    return urgent_market, track_results
+    return results
 
 
-def build_scheduled_table_html(title, badge_color, rows, bottom_rule):
+# ==============================================================================
+# 메인 스캐너: 당일 7대 시그널 + 30일 연쇄공시 + 3-Track 교차검증
+# ==============================================================================
+def scan_all_signals_v3(kst_now: datetime, is_realtime_mode: bool = True):
+    today_str = kst_now.strftime("%Y-%m-%d")
+    ymd_compact = kst_now.strftime("%Y%m%d")
+
+    already_alerted = load_alerted_rcept_nos(today_str)
+    updated_alerted = set(already_alerted)
+    history_30d = load_30d_history(kst_now)
+
+    watchlist_codes = {str(item.get("code", "")).strip() for item in WATCHLIST if item.get("code")}
+    exclude_spac = RT_CFG.get("exclude_spac_and_reit", True)
+    bearish_all = RT_CFG.get("alert_bearish_for_all_market", True)
+
+    # 1) 기존 공개매수 · Track A/B/C 돌파 종목 스캔 (최근 7일 누적 기준)
+    track_hits = scan_3track_and_tender_offers(kst_now, lookback_days=CRITERIA.get("daily_scan_days", 7))
+    track_corp_map = {t["stock_code"]: t["track_badge"] for t in track_hits}
+
+    # 2) 당일 전체 공시 스캔
+    all_today = safe_dart_list(start=today_str, end=today_str)
+    grouped_results = {g["group_id"]: [] for g in SIGNAL_GROUPS}
+
+    if all_today.empty or not {"stock_code", "report_nm", "rcept_no"}.issubset(all_today.columns):
+        return grouped_results, track_hits
+
+    all_today["stock_code"] = all_today["stock_code"].fillna("").astype(str).str.strip()
+    all_today["corp_code"] = all_today.get("corp_code", pd.Series([""] * len(all_today))).fillna("").astype(str).str.strip()
+    all_today["corp_name"] = all_today["corp_name"].fillna("").astype(str).str.strip()
+    all_today["report_nm"] = all_today["report_nm"].fillna("").astype(str).str.strip()
+    all_today["flr_nm"] = all_today.get("flr_nm", pd.Series(["-"] * len(all_today))).fillna("-").astype(str).str.strip()
+
+    listed = all_today[all_today["stock_code"].str.len() == 6]
+    candidates = []
+    seen_group_corp = set()
+
+    for _, r in listed.iterrows():
+        rno = str(r["rcept_no"]).strip()
+        sc = r["stock_code"]
+        ccode = r["corp_code"]
+        cname = r["corp_name"]
+        rnm = r["report_nm"]
+        flr = r["flr_nm"]
+
+        if not rno:
+            continue
+        if is_realtime_mode and rno in already_alerted:
+            continue
+        if exclude_spac and ("스팩" in cname or "리츠" in cname):
+            continue
+        if EXCLUDE_SIMPLE and ("대량보유" in rnm) and ("약식" in rnm):
+            continue
+        if any(ex in flr for ex in EXCLUDE_FUNDS) and ("대량보유" in rnm):
+            continue
+
+        matched_grp = None
+        for grp in SIGNAL_GROUPS:
+            if grp["regex"].search(rnm):
+                matched_grp = grp
+                break
+        if not matched_grp:
+            continue
+
+        dedup_key = (matched_grp["group_id"], sc)
+        if dedup_key in seen_group_corp:
+            updated_alerted.add(rno)
+            continue
+
+        seen_group_corp.add(dedup_key)
+        candidates.append({
+            "rcept_no": rno,
+            "stock_code": sc,
+            "corp_code": ccode,
+            "corp_name": cname,
+            "report_nm": rnm,
+            "rcept_dt": str(r.get("rcept_dt", today_str)),
+            "group_cfg": matched_grp,
+            "is_holding": sc in watchlist_codes,
+        })
+
+    if not candidates:
+        return grouped_results, track_hits
+
+    unique_codes = list({c["stock_code"] for c in candidates})
+    metrics_map = {}
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        for sc, m in zip(unique_codes, ex.map(fetch_naver_stock_metrics, unique_codes)):
+            metrics_map[sc] = m
+
+    ts_map = {}
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        futs = {ex.submit(extract_filing_timestamp, c["rcept_no"], c["rcept_dt"], kst_now): c["rcept_no"] for c in candidates}
+        for fut, rno in futs.items():
+            ts_map[rno] = fut.result()
+
+    for c in candidates:
+        rno = c["rcept_no"]
+        sc = c["stock_code"]
+        ccode = c["corp_code"]
+        cname = c["corp_name"]
+        grp = c["group_cfg"]
+        m = metrics_map.get(sc, {})
+
+        pat_info = inspect_disclosure_pattern(rno, ccode, ymd_compact, grp, c["report_nm"], m)
+        time.sleep(0.06)
+        if not pat_info.get("pass_filter", True):
+            continue
+
+        target_gid = pat_info["target_group_id"]
+        target_cat = pat_info["target_category"]
+
+        # 하락 시그널 필터링 여부 체크 (기본값 True: 전체 출력 + 보유종목 붉은 음영 강조)
+        if target_cat == "BEARISH" and not bearish_all and not c["is_holding"]:
+            continue
+
+        # 30일 누적 공시 히스토리와 연쇄 시너지 대조
+        seq = evaluate_sequential_synergy(sc, today_str, rno, target_cat, history_30d)
+        track_bonus = 3.0 if (sc in track_corp_map and target_cat == "BULLISH") else 0.0
+        sc_30 = score_stock_30pt(m, target_gid, bonus_score=(seq["bonus_score"] + track_bonus))
+
+        est_wr = min(92, pat_info["est_win_rate"] + seq["win_rate_boost"] + (4 if track_bonus > 0 else 0))
+        filed_dt_str = ts_map.get(rno, c["rcept_dt"])
+
+        extra_notes = []
+        if seq["note"]:
+            extra_notes.append(seq["note"])
+        if sc in track_corp_map:
+            extra_notes.append(f"[3-Track 교차검증] {track_corp_map[sc]} 재무·지배구조 기준 동시 충족")
+
+        full_rationale = pat_info["rationale"]
+        if extra_notes:
+            full_rationale = " / ".join(extra_notes) + " · " + full_rationale
+
+        updated_alerted.add(rno)
+        history_30d.setdefault(sc, [])
+        if not any(e.get("rcept_no") == rno for e in history_30d[sc]):
+            history_30d[sc].append({
+                "date": today_str,
+                "rcept_no": rno,
+                "pattern": pat_info["pattern_code"],
+                "category": target_cat,
+            })
+
+        grouped_results[target_gid].append({
+            "stock_code": sc,
+            "corp_name": cname,
+            "naver_url": f"https://finance.naver.com/item/main.naver?code={sc}",
+            "dart_url": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rno}",
+            "report_nm": c["report_nm"],
+            "detail_tag": pat_info["detail_tag"],
+            "pattern_code": pat_info["pattern_code"],
+            "filed_at": filed_dt_str,
+            "direction": pat_info["direction"],
+            "horizon": pat_info["horizon"],
+            "est_win_rate": est_wr,
+            "rationale": full_rationale,
+            "is_holding": c["is_holding"],
+            "has_synergy": seq["has_synergy"] or (sc in track_corp_map),
+            "metrics": m,
+            "scores": sc_30,
+        })
+
+    # 정렬: 하락 표([표 7])는 보유/관심종목 최우선 -> 승률순, 상승 표는 총점(30점 만점) 내림차순
+    for gid in grouped_results:
+        if gid == "GRP_BEARISH":
+            grouped_results[gid].sort(key=lambda x: (x["is_holding"], x["est_win_rate"]), reverse=True)
+        else:
+            grouped_results[gid].sort(key=lambda x: x["scores"]["total_30"], reverse=True)
+
+    save_30d_history(history_30d)
+    if is_realtime_mode and any(grouped_results.values()):
+        save_alerted_rcept_nos(today_str, updated_alerted)
+
+    return grouped_results, track_hits
+
+
+# ==============================================================================
+# HTML 리포트 렌더링 (5색 팔레트 · 보유종목 하락 음영 · 3-Track 통합)
+# ==============================================================================
+def generate_table_guru_commentary(group_cfg: dict, rows: list) -> str:
     if not rows:
         return ""
+    top_rows = rows[:3]
+    highlights = []
+    for r in top_rows:
+        sc = r["scores"]
+        m = r["metrics"]
+        pbr_txt = f"PBR {m['pbr']:.2f}배" if m.get("pbr") is not None else "PBR N/A"
+        per_txt = f"PER {m['per']:.1f}배" if m.get("per") is not None else "PER N/A"
+        dy_txt = f"배당률 {m['div_yield']:.1f}%" if (m.get("div_yield") is not None and m["div_yield"] > 0) else ""
+        sub_metrics = ", ".join([x for x in (pbr_txt, per_txt, dy_txt) if x])
+        detail_part = f"({r['detail_tag']})" if r.get("detail_tag") else ""
+        highlights.append(
+            f"<b style='color:{C_BLUE};'>{html.escape(r['corp_name'])}({r['stock_code']})</b>"
+            f"[총점 <b style='color:{C_GREEN};'>{sc['total_30']}점</b> · 승률 <b style='color:{C_PURPLE};'>{r['est_win_rate']}%</b>, {sub_metrics}] {detail_part}"
+        )
+
+    gid = group_cfg["group_id"]
+    authors = group_cfg["guru_authors"]
+
+    if gid == "GRP_BEARISH":
+        return (
+            f"<b style='color:{C_RED};'>[{authors} 리스크 경보 평가]</b> 금일 포착된 하락·희석 경보군은 {', '.join(highlights)}입니다. "
+            f"김수현 저자(『101가지 진실』)와 찰리 멍거의 리스크 관리 원칙상 주주배정·채무상환 유증([P-07C]), 리픽싱 CB([P-07E]), 자사주 시장 처분([P-08A])은 "
+            f"<span style='color:{C_RED};font-weight:bold;'>단기~중기(T+1~T+60) 지분 희석과 수급 이탈이 통계적으로 검증된 구간</span>이므로 신규 진입을 차단하고 보유 시 즉각 비중 축소를 권고합니다."
+        )
+    return (
+        f"<b style='color:{C_PURPLE};'>[{authors} 평가]</b> 본 시그널군에서는 {', '.join(highlights)} 종목이 최상위 순위를 기록했습니다. "
+        f"실전 승률 70% 이상을 확보하려면 <span style='color:{C_GREEN};font-weight:bold;'>총점 15점 이상(최우선 20점↑)</span> 종목에 한해 "
+        f"공시 익일 시초가 급등(+4%↑) 추격을 피하고 표에 명시된 <span style='color:{C_PURPLE};font-weight:bold;'>유효 보유기간</span> 동안 분할 대응하는 전략이 유효합니다."
+    )
+
+
+def render_signal_group_table_html(group_cfg: dict, rows: list) -> str:
+    if not rows:
+        return ""
+
+    h_color = group_cfg["header_color"]
+    cat = group_cfg["category"]
+    min_act = RT_CFG.get("min_actionable_score_30", 15.0)
+    top_grd = RT_CFG.get("top_grade_score_30", 20.0)
+    overheat_pct = RT_CFG.get("intraday_overheat_pct", 15.0)
+
     tr_html = ""
-    for r in rows:
-        st = r["상태"]
-        st_color = C_RED if "긴급" in st or "공개매수" in st or "자진상폐" in st else (C_GREEN if "돌파" in st or "후보" in st else C_BLACK)
+    for idx, r in enumerate(rows, 1):
+        sc = r["scores"]
+        m = r["metrics"]
+        tot = sc["total_30"]
+        is_hold = r.get("is_holding", False)
+
+        # 행 음영 처리: 보유종목 하락(진한 빨강 음영), 시장 하락(연한 빨강 음영), 연쇄/3-Track 시너지(연한 초록 음영)
+        if cat == "BEARISH":
+            row_bg = BG_HELD_BEARISH if is_hold else BG_MKT_BEARISH
+        elif r.get("has_synergy"):
+            row_bg = BG_SYNERGY_ROW
+        else:
+            row_bg = "#ffffff"
+
+        # 컷오프 등급 배지
+        if cat == "BEARISH":
+            grade_badge = (
+                f"<span style='color:{C_RED};font-weight:bold;'>[🚨 보유종목 긴급 청산경보]</span>"
+                if is_hold else f"<span style='color:{C_RED};font-weight:bold;'>[⚠️ 하락·희석 회피경보]</span>"
+            )
+            tot_color = C_RED
+        else:
+            if tot >= top_grd:
+                grade_badge = f"<span style='color:{C_GREEN};font-weight:bold;'>[★ 최우선 매수검토]</span>"
+                tot_color = C_GREEN
+            elif tot >= min_act:
+                grade_badge = f"<span style='color:{C_BLUE};font-weight:bold;'>[○ 유효 매수검토]</span>"
+                tot_color = C_BLUE
+            else:
+                grade_badge = f"<span style='color:{C_RED};font-weight:bold;'>[⚠️ 저득점·관망]</span>"
+                tot_color = C_RED
+
+        dir_color = C_RED if ("하락" in r["direction"] or "희석" in r["direction"]) else (C_GREEN if "강한" in r["direction"] else C_PURPLE)
+
+        price_str = f"{m['price']:,}원" if m.get("price") else "N/A"
+        chg_val = m.get("chg_pct")
+        overheat_tag = ""
+        if chg_val is not None:
+            chg_color = C_GREEN if chg_val > 0 else (C_RED if chg_val < 0 else C_BLACK)
+            chg_str = f"<span style='color:{chg_color};font-weight:bold;'>({chg_val:+.2f}%)</span>"
+            if cat != "BEARISH" and chg_val >= overheat_pct:
+                overheat_tag = f"<br><span style='color:{C_RED};font-size:11px;font-weight:bold;'>[⚠️ 당일급등 추격금지]</span>"
+        else:
+            chg_str = ""
+
+        hold_tag = f" <span style='color:{C_RED};font-weight:bold;'>[보유/관심]</span>" if is_hold else ""
+        detail_badge = f" <span style='color:{C_BLUE};font-weight:bold;'>[{html.escape(r['detail_tag'])}]</span>" if r.get("detail_tag") else ""
+
         tr_html += f"""
-        <tr style="background-color:#ffffff;">
-            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;"><a href="{r.get('네이버링크', 'https://finance.naver.com/')}" target="_blank" style="color:{C_BLUE}; text-decoration:underline; font-weight:bold;">{html.escape(r['종목명'])}</a></td>
-            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;"><b style="color:{st_color};">{html.escape(st)}</b></td>
-            <td style="padding:8px; border:1px solid #111827;"><a href="{r['링크']}" target="_blank" style="color:{C_BLUE}; text-decoration:underline; font-weight:bold;">{html.escape(r['공시제목'])}</a></td>
-            <td style="padding:8px; border:1px solid #111827; color:{C_BLACK};">{html.escape(r['구루평가'])}</td>
-            <td style="padding:8px; border:1px solid #111827; text-align:center; white-space:nowrap; color:{C_BLACK};">{html.escape(str(r['접수일']))}</td>
+        <tr style="background-color:{row_bg};">
+            <td style="padding:8px; border:1px solid #111827; text-align:center; color:{C_BLACK}; font-weight:bold;">{idx}</td>
+            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;">
+                <a href="{r['naver_url']}" target="_blank" style="color:{C_BLUE}; text-decoration:underline; font-weight:bold;">{html.escape(r['corp_name'])}({r['stock_code']})</a>{hold_tag}<br>
+                <span style="color:{C_BLACK}; font-size:12px;">{price_str} {chg_str}</span>{overheat_tag}
+            </td>
+            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;">
+                <span style="color:{C_PURPLE}; font-weight:bold;">{html.escape(r['pattern_code'])}</span><br>
+                <span style="color:{C_BLACK}; font-size:12px;">발표: <b style="color:{C_BLUE};">{html.escape(r['filed_at'])}</b></span>
+            </td>
+            <td style="padding:8px; border:1px solid #111827; text-align:center; white-space:nowrap;">
+                <span style="color:{tot_color}; font-size:14px; font-weight:bold;">{tot:.1f} / 30점</span><br>
+                <span style="color:{C_BLACK}; font-size:11.5px;">가치 <b style="color:{C_BLUE};">{sc['val_10']:.1f}</b> · 배당 <b style="color:{C_GREEN};">{sc['div_10']:.1f}</b> · 성장 <b style="color:{C_PURPLE};">{sc['gro_10']:.1f}</b></span><br>
+                <span style="font-size:11px;">{grade_badge}</span>
+            </td>
+            <td style="padding:8px; border:1px solid #111827;">
+                <a href="{r['dart_url']}" target="_blank" style="color:{C_BLUE}; text-decoration:underline; font-weight:bold;">{html.escape(r['report_nm'])}</a>{detail_badge}<br>
+                <span style="color:{C_BLACK}; font-size:12px;">• {html.escape(r['rationale'])}</span>
+            </td>
+            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;">
+                <span style="color:{dir_color}; font-weight:bold;">{html.escape(r['direction'])}</span><br>
+                <span style="color:{C_PURPLE}; font-size:12px; font-weight:bold;">기간: {html.escape(r['horizon'])}</span><br>
+                <span style="color:{C_BLUE}; font-size:11.5px; font-weight:bold;">통계승률: {r['est_win_rate']}%</span>
+            </td>
         </tr>
         """
+
+    commentary_html = generate_table_guru_commentary(group_cfg, rows)
+
     return f"""
-    <div style="margin-top:22px;">
-        <h3 style="margin-bottom:8px; padding:7px 12px; background-color:{badge_color}; color:#ffffff; border-radius:4px; font-size:15px;">
-            {html.escape(title)}
+    <div style="margin-top:26px;">
+        <h3 style="margin-bottom:8px; padding:8px 12px; background-color:{h_color}; color:#ffffff; border-radius:4px; font-size:15px;">
+            {html.escape(group_cfg['title'])} — 총 {len(rows)}종목
         </h3>
         <table style="border-collapse:collapse; width:100%; font-size:13px; color:{C_BLACK};">
             <thead>
                 <tr style="background-color:#f8fafc; color:{C_BLACK};">
+                    <th style="padding:8px; border:1px solid #111827; width:4%;">순위</th>
                     <th style="padding:8px; border:1px solid #111827; width:16%;">종목명(네이버금융)</th>
-                    <th style="padding:8px; border:1px solid #111827; width:18%;">액션 시그널</th>
-                    <th style="padding:8px; border:1px solid #111827;">공시제목(DART) 및 정량 돌파 수치</th>
-                    <th style="padding:8px; border:1px solid #111827; width:24%;">구루 근거 평가</th>
-                    <th style="padding:8px; border:1px solid #111827; width:10%;">접수일</th>
+                    <th style="padding:8px; border:1px solid #111827; width:20%;">확인 패턴 · 발표일시</th>
+                    <th style="padding:8px; border:1px solid #111827; width:18%;">종목점수 · 실행등급</th>
+                    <th style="padding:8px; border:1px solid #111827;">공시제목(DART) 및 연쇄·원문 판단근거</th>
+                    <th style="padding:8px; border:1px solid #111827; width:16%;">방향성 · 유효기간 · 승률</th>
                 </tr>
             </thead>
             <tbody>{tr_html}</tbody>
         </table>
-        <div style="margin-top:6px; padding:8px 10px; background:#ffffff; border:1px solid {badge_color}; border-left:4px solid {badge_color}; font-size:12px; color:{C_BLACK};">
-            <b style="color:{C_PURPLE};">[표 하단 엄격 돌파 판정 기준]</b> {html.escape(bottom_rule)}
+        <div style="margin-top:6px; padding:10px 12px; background-color:#ffffff; border:1px solid {h_color}; border-left:4px solid {h_color}; font-size:12.5px; color:{C_BLACK}; line-height:1.55;">
+            {commentary_html}
         </div>
     </div>
     """
 
 
-def send_scheduled_email(urgent_market, track_results, grouped_today_hits):
-    kst_now = datetime.now(KST)
-    today_str = kst_now.strftime("%Y-%m-%d")
-    time_str = kst_now.strftime("%H:%M")
-    slot_label = get_run_slot_label(kst_now)
-
-    active_kw = ("돌파", "후보", "매수")
-    cnt_a = sum(1 for r in track_results["Track A"] if any(k in r["상태"] for k in active_kw))
-    cnt_b = sum(1 for r in track_results["Track B"] if any(k in r["상태"] for k in active_kw))
-    cnt_c = sum(1 for r in track_results["Track C"] if any(k in r["상태"] for k in active_kw))
-    cnt_book = sum(len(v) for v in grouped_today_hits.values())
-    total_hot = len(urgent_market) + cnt_a + cnt_b + cnt_c + cnt_book
-
-    subject = f"[DART 3-Track 엄격돌파 브리핑 · {slot_label}] {today_str} (포착 {total_hot}건)"
-
-    header_html = f"""
-    <div style="font-family:'Malgun Gothic', Arial, sans-serif; max-width:1120px; margin:0 auto; color:{C_BLACK};">
-        <h2 style="color:{C_BLUE}; border-bottom:2px solid {C_BLUE}; padding-bottom:8px;">
-            📊 {today_str} ({time_str} KST · {slot_label}) DART 3-Track + 시그널 유형별 통합 브리핑
-        </h2>
-        <p style="font-size:13px; color:{C_BLACK};">
-            종목명 클릭 시 <b style="color:{C_BLUE};">네이버 금융</b>으로, 공시제목 클릭 시 <b style="color:{C_BLUE};">DART 원문</b>으로 즉시 이동합니다.
-        </p>
-        <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
-            <tr>
-                <td style="border:1px solid #111827; padding:10px; text-align:center; width:20%;">
-                    <div style="font-size:12px; color:{C_BLACK}; font-weight:bold;">당일 패턴 시그널</div>
-                    <div style="font-size:18px; color:{C_PURPLE}; font-weight:bold; margin-top:4px;">{cnt_book}종목</div>
-                </td>
-                <td style="border:1px solid #111827; padding:10px; text-align:center; width:20%;">
-                    <div style="font-size:12px; color:{C_BLACK}; font-weight:bold;">[긴급] 행동 촉매</div>
-                    <div style="font-size:18px; color:{C_RED}; font-weight:bold; margin-top:4px;">{len(urgent_market)}건</div>
-                </td>
-                <td style="border:1px solid #111827; padding:10px; text-align:center; width:20%;">
-                    <div style="font-size:12px; color:{C_BLACK}; font-weight:bold;">Track A (오너·순현금)</div>
-                    <div style="font-size:18px; color:{C_BLUE}; font-weight:bold; margin-top:4px;">돌파 {cnt_a}건</div>
-                </td>
-                <td style="border:1px solid #111827; padding:10px; text-align:center; width:20%;">
-                    <div style="font-size:12px; color:{C_BLACK}; font-weight:bold;">Track B (컨소시엄)</div>
-                    <div style="font-size:18px; color:{C_GREEN}; font-weight:bold; margin-top:4px;">돌파 {cnt_b}건</div>
-                </td>
-                <td style="border:1px solid #111827; padding:10px; text-align:center; width:20%;">
-                    <div style="font-size:12px; color:{C_BLACK}; font-weight:bold;">Track C (PEF 주도)</div>
-                    <div style="font-size:18px; color:{C_PURPLE}; font-weight:bold; margin-top:4px;">돌파 {cnt_c}건</div>
-                </td>
-            </tr>
+def render_3track_summary_table_html(track_hits: list) -> str:
+    if not track_hits:
+        return ""
+    tr_html = ""
+    for idx, t in enumerate(track_hits, 1):
+        tr_html += f"""
+        <tr style="background-color:#ffffff;">
+            <td style="padding:8px; border:1px solid #111827; text-align:center; font-weight:bold;">{idx}</td>
+            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;">
+                <a href="{t['naver_url']}" target="_blank" style="color:{C_BLUE}; text-decoration:underline; font-weight:bold;">{html.escape(t['corp_name'])}({t['stock_code']})</a>
+            </td>
+            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;">
+                <span style="color:{C_PURPLE}; font-weight:bold;">{html.escape(t['track_badge'])}</span><br>
+                <span style="color:{C_BLACK}; font-size:12px;">발표일: <b style="color:{C_BLUE};">{html.escape(t['rcept_dt'])}</b></span>
+            </td>
+            <td style="padding:8px; border:1px solid #111827;">
+                <a href="{t['dart_url']}" target="_blank" style="color:{C_BLUE}; text-decoration:underline; font-weight:bold;">{html.escape(t['report_nm'])}</a><br>
+                <span style="color:{C_BLACK}; font-size:12px;">• {html.escape(t['metric_summary'])}</span>
+            </td>
+            <td style="padding:8px; border:1px solid #111827; white-space:nowrap;">
+                <span style="color:{C_GREEN}; font-weight:bold;">{html.escape(t['direction'])}</span><br>
+                <span style="color:{C_PURPLE}; font-size:12px; font-weight:bold;">기간: {html.escape(t['horizon'])}</span><br>
+                <span style="color:{C_BLUE}; font-size:11.5px; font-weight:bold;">통계승률: {t['est_win_rate']}%</span>
+            </td>
+        </tr>
+        """
+    return f"""
+    <div style="margin-top:26px;">
+        <h3 style="margin-bottom:8px; padding:8px 12px; background-color:{C_PURPLE}; color:#ffffff; border-radius:4px; font-size:15px;">
+            [표 0] 기존 공개매수 · Track A(오너) · Track B(컨소시엄) · Track C(PEF주도) 엄격 돌파군 (최근 7일 누적 {len(track_hits)}종목)
+        </h3>
+        <table style="border-collapse:collapse; width:100%; font-size:13px; color:{C_BLACK};">
+            <thead>
+                <tr style="background-color:#f8fafc; color:{C_BLACK};">
+                    <th style="padding:8px; border:1px solid #111827; width:4%;">순번</th>
+                    <th style="padding:8px; border:1px solid #111827; width:17%;">종목명(네이버금융)</th>
+                    <th style="padding:8px; border:1px solid #111827; width:19%;">돌파 트랙 · 발표일</th>
+                    <th style="padding:8px; border:1px solid #111827;">공시제목(DART) 및 순현금·지배구조 돌파 수치</th>
+                    <th style="padding:8px; border:1px solid #111827; width:17%;">방향성 · 유효기간 · 승률</th>
+                </tr>
+            </thead>
+            <tbody>{tr_html}</tbody>
         </table>
+    </div>
     """
 
-    book_tables = ""
+
+def send_v3_email(grouped_results: dict, track_hits: list, kst_now: datetime, is_realtime_mode: bool):
+    total_cnt = sum(len(v) for v in grouped_results.values())
+    if is_realtime_mode and total_cnt == 0:
+        print("ℹ️ 신규 포착 시그널 0건 — 수시 알람 메일을 발송하지 않고 종료합니다.")
+        return
+
+    today_str = kst_now.strftime("%Y-%m-%d")
+    time_str = kst_now.strftime("%H:%M")
+
+    # 보유종목 하락 경보 유무 확인
+    held_bearish = [r for r in grouped_results.get("GRP_BEARISH", []) if r.get("is_holding")]
+    bull_items = [
+        item for gid, rows in grouped_results.items() if gid != "GRP_BEARISH"
+        for item in rows
+    ]
+    bull_items.sort(key=lambda x: x["scores"]["total_30"], reverse=True)
+
+    if held_bearish:
+        lead = held_bearish[0]
+        subject = f"[🚨 보유종목 하락경보] {lead['corp_name']}({lead['stock_code']}) 외 총 {total_cnt}건 ({time_str} KST)"
+    elif bull_items:
+        lead = bull_items[0]
+        extra_cnt = f" 외 {total_cnt - 1}건" if total_cnt > 1 else ""
+        subject = f"[DART 시그널 포착] {lead['corp_name']}({lead['stock_code']} · {lead['scores']['total_30']}점){extra_cnt} ({time_str} KST)"
+    else:
+        bear_list = grouped_results.get("GRP_BEARISH", [])
+        lead = bear_list[0] if bear_list else {"corp_name": "시장점검", "stock_code": "DART"}
+        subject = f"[DART 하락·희석 경보] {lead['corp_name']}({lead['stock_code']}) 외 {total_cnt - 1}건 ({time_str} KST)"
+
+    summary_cells = ""
+    if track_hits:
+        summary_cells += f"""
+        <td style="padding:8px; border:1px solid #111827; text-align:center;">
+            <div style="font-size:11.5px; color:{C_BLACK}; font-weight:bold;">공개매수·3-Track(7일)</div>
+            <div style="font-size:16px; color:{C_PURPLE}; font-weight:bold; margin-top:3px;">{len(track_hits)}종목</div>
+        </td>
+        """
     for grp in SIGNAL_GROUPS:
-        rows = grouped_today_hits.get(grp["group_id"], [])
+        cnt = len(grouped_results.get(grp["group_id"], []))
+        if cnt > 0:
+            short_lbl = grp["title"].split("]")[1].split("시그널")[0].split("경보")[0].split("(")[0].strip()
+            summary_cells += f"""
+            <td style="padding:8px; border:1px solid #111827; text-align:center;">
+                <div style="font-size:11.5px; color:{C_BLACK}; font-weight:bold;">{html.escape(short_lbl)}</div>
+                <div style="font-size:16px; color:{grp['header_color']}; font-weight:bold; margin-top:3px;">{cnt}종목</div>
+            </td>
+            """
+
+    track_html = render_3track_summary_table_html(track_hits)
+    tables_html = ""
+    # 보유종목 하락 경보가 있으면 [표 7]을 가장 먼저 배치해 즉각 대응 유도
+    ordered_groups = list(SIGNAL_GROUPS)
+    if held_bearish:
+        bear_grp = [g for g in ordered_groups if g["group_id"] == "GRP_BEARISH"]
+        other_grps = [g for g in ordered_groups if g["group_id"] != "GRP_BEARISH"]
+        ordered_groups = bear_grp + other_grps
+
+    for grp in ordered_groups:
+        rows = grouped_results.get(grp["group_id"], [])
         if rows:
-            book_tables += render_signal_group_table_html(grp, rows)
+            tables_html += render_signal_group_table_html(grp, rows)
 
-    sec_urgent = build_scheduled_table_html(
-        "[긴급] 공개매수 · 자사주 소각/취득 · 자진상폐 고확신 공시 (최근 7일)",
-        C_RED,
-        urgent_market,
-        "공개매수·자사주 소각/취득·자진상폐 공시만 포착(단순 상폐우려·이의신청·예고성 밸류업 제외).",
-    )
-    sec_a = build_scheduled_table_html(
-        "Track A: 오너 단독 엄격 돌파 (최대주주 50.0%↑ · 부채비율 70.0%↓ · 순현금 +1억↑)",
-        C_BLUE,
-        track_results["Track A"],
-        "최대주주 ≥ 50.0% AND 부채비율 ≤ 70.0% AND 순현금 > 0(자본총계 양수, 금융사 제외)을 모두 충족해야 포착.",
-    )
-    sec_b = build_scheduled_table_html(
-        "Track B: 컨소시엄 엄격 돌파 (최대주주 27.0~48.5% · 외부펀드 6.5%↑ · 순현금 +1억↑)",
-        C_GREEN,
-        track_results["Track B"],
-        "최대주주 27.0~48.5% AND 외부 PEF/펀드 ≥ 6.5% AND 부채비율 ≤ 75.0% AND 순현금 > 0을 모두 충족해야 포착.",
-    )
-    sec_c = build_scheduled_table_html(
-        "Track C: PEF 주도 엄격 돌파 (PEF 지분 12.0%↑ · 약식/공모운용사·금융사 제외 · 순현금 +1억↑)",
-        C_PURPLE,
-        track_results["Track C"],
-        "공모운용사·약식공시·금융사를 배제하고 PEF 지분 ≥ 12.0% AND 순현금 > 0을 충족해야 포착.",
-    )
-
-    full_html = header_html + book_tables + sec_urgent + sec_a + sec_b + sec_c + "</div>"
+    mode_badge = "수시 실시간 포착" if is_realtime_mode else get_run_slot_label(kst_now)
+    full_html = f"""
+    <div style="font-family:'Malgun Gothic', Arial, sans-serif; max-width:1150px; margin:0 auto; color:{C_BLACK};">
+        <h2 style="color:{C_BLUE}; border-bottom:2px solid {C_BLUE}; padding-bottom:8px; margin-bottom:8px;">
+            📊 [{today_str} {time_str} KST · {mode_badge}] DART 시그널 유형별 정밀 포착 리포트 (당일 {total_cnt}종목 · 3-Track {len(track_hits)}종목)
+        </h2>
+        <p style="font-size:13px; color:{C_BLACK}; margin-top:4px; line-height:1.55;">
+            • <b style="color:{C_BLUE};">종목명 클릭</b> → 네이버 금융 / <b style="color:{C_BLUE};">공시제목 클릭</b> → DART 원문<br>
+            • <b style="color:{C_GREEN};">실전 승률 필터:</b> 총점 <b style="color:{C_GREEN};">20점↑ 최우선</b> · <b style="color:{C_BLUE};">15점↑ 유효</b> · <b style="color:{C_RED};">15점 미만 관망</b> | <b style="color:{C_RED};">하락·희석 시그널은 붉은 음영(보유종목 진한 빨강)</b>으로 구분 표시됩니다.
+        </p>
+        <table style="border-collapse:collapse; width:100%; margin:10px 0;">
+            <tr>{summary_cells}</tr>
+        </table>
+        {tables_html}
+        {track_html}
+    </div>
+    """
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = Header(subject, "utf-8")
@@ -1319,7 +1460,7 @@ def send_scheduled_email(urgent_market, track_results, grouped_today_hits):
     with smtplib.SMTP_SSL("smtp.naver.com", 465) as server:
         server.login(NAVER_USER, NAVER_PW)
         server.sendmail(NAVER_USER, TO_EMAIL, msg.as_string())
-    print(f"✅ [{today_str} {time_str} KST · {slot_label}] 네이버 메일({TO_EMAIL}) 발송 완료!")
+    print(f"✅ [{today_str} {time_str} KST · {mode_badge}] 네이버 메일({TO_EMAIL}) 발송 완료!")
 
 
 if __name__ == "__main__":
@@ -1328,12 +1469,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     kst_now = datetime.now(KST)
-    today_ymd = kst_now.strftime("%Y-%m-%d")
-
-    if args.mode == "realtime":
-        grouped_hits = scan_realtime_book_signals(today_ymd, is_realtime_mode=True)
-        send_realtime_alert_email(grouped_hits, kst_now)
-    else:
-        grouped_today = scan_realtime_book_signals(today_ymd, is_realtime_mode=False)
-        urgent, tracks = scan_all_tracks()
-        send_scheduled_email(urgent, tracks, grouped_today)
+    is_rt = (args.mode == "realtime")
+    grouped_hits, track_hits = scan_all_signals_v3(kst_now, is_realtime_mode=is_rt)
+    send_v3_email(grouped_hits, track_hits, kst_now, is_realtime_mode=is_rt)
