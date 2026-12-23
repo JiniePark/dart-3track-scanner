@@ -24,8 +24,8 @@ concurrency:
 
 jobs:
   run-3track-scanner:
-    runs-on: ubuntu-slim
-    timeout-minutes: 30
+    runs-on: ubuntu-latest      # ubuntu-slim -> ubuntu-latest로 변경
+    timeout-minutes: 30          # 10 -> 30으로 변경
 
     steps:
       - name: Checkout repository
@@ -35,7 +35,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
+          # cache: 'pip'         # 계속 멈추면 이 줄은 주석 처리하거나 제거
 
       - name: Install dependencies
         run: pip install -r requirements.txt
