@@ -1,0 +1,39 @@
+name: Step 4 - Final Execution Gate
+
+on:
+  workflow_run:
+    workflows: ["Step 3 - Volatility & Path Backtest"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-step4-execution-gate:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pandas
+
+      - name: Run Step 4 Execution Gate
+        run: python prob_engine/execution_gate.py
+
+      - name: Commit Final Order Sheet & Plan
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/prob_ledger/step4_order_sheet.csv data/prob_ledger/step4_execution_plan.md || true
+          git diff --staged --quiet || git commit -m "chore: auto-update step4 execution gate [skip ci]"
+          git push || true
