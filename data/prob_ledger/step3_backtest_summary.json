@@ -1,0 +1,35 @@
+{
+  "updated_at": "2026-12-23 14:59:30",
+  "target_count": 1,
+  "results": [
+    {
+      "stock_code": "278470",
+      "step1_status": "MANUAL",
+      "combined_grade": "MANUAL",
+      "status": "OK",
+      "volatility": {
+        "last_date": "2026-12-23",
+        "last_close": 297500.0,
+        "atr_20": 19762.0,
+        "atr_20_pct": 6.64,
+        "suggested_sl_1_5x_atr": 267856.0,
+        "suggested_sl_2_0x_atr": 257975.0,
+        "max_1d_drop_pct": -17.37,
+        "gap_down_5pct_count": 2,
+        "avg_vol_20d": 296339
+      },
+      "backtest": {
+        "entry_mode": "T1_OPEN",
+        "tp_pct": 5.0,
+        "sl_pct": 6.0,
+        "hold_days": 10,
+        "sample_count": 152,
+        "both_touch_count": 0,
+        "win_rate_conservative_pct": 45.4,
+        "avg_ret_conservative_pct": -0.98,
+        "win_rate_optimistic_pct": 45.4,
+        "avg_ret_optimistic_pct": -0.98
+      }
+    }
+  ]
+}
