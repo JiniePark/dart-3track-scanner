@@ -28,6 +28,7 @@ TO_EMAIL = os.environ.get("TO_EMAIL", NAVER_USER).strip()
 
 ALERT_STATE_PATH = "cache/alerted_rcept_nos.json"
 HISTORY_30D_PATH = "cache/signal_history_30d.json"
+LATEST_CANDIDATES_PATH = "cache/latest_candidates.json"
 dart = OpenDartReader(DART_API_KEY)
 
 # ==============================================================================
@@ -247,6 +248,64 @@ def save_alerted_rcept_nos(today_str: str, rcept_nos: set) -> None:
     payload = {today_str: sorted(list(rcept_nos))}
     with open(ALERT_STATE_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
+
+
+# ==============================================================================
+# 후속 심층 검증(TradingAgents-KR / MCP) 연동용 최신 후보 종목 JSON 저장
+# ==============================================================================
+def save_latest_candidates(grouped_results: dict, track_hits: list, kst_now: datetime, mode: str) -> None:
+    grp_cat_map = {g["group_id"]: g["category"] for g in SIGNAL_GROUPS}
+    signals_out = []
+
+    for gid, rows in grouped_results.items():
+        cat = grp_cat_map.get(gid, "BULLISH")
+        for r in rows:
+            signals_out.append({
+                "stock_code": r.get("stock_code"),
+                "corp_name": r.get("corp_name"),
+                "group_id": gid,
+                "category": cat,
+                "pattern_code": r.get("pattern_code"),
+                "report_nm": r.get("report_nm"),
+                "detail_tag": r.get("detail_tag"),
+                "filed_at": r.get("filed_at"),
+                "total_30": r.get("scores", {}).get("total_30"),
+                "scores": r.get("scores", {}),
+                "est_win_rate": r.get("est_win_rate"),
+                "direction": r.get("direction"),
+                "horizon": r.get("horizon"),
+                "is_holding": r.get("is_holding", False),
+                "has_synergy": r.get("has_synergy", False),
+                "rationale": r.get("rationale"),
+                "dart_url": r.get("dart_url"),
+                "naver_url": r.get("naver_url"),
+            })
+
+    # 신규 시그널과 3-Track 결과가 모두 0건이면 기존 유효 후보 파일을 덮어쓰지 않고 유지
+    if not signals_out and not track_hits:
+        print(f"ℹ️ 신규 포착 및 3-Track 후보 0건 — 기존 {LATEST_CANDIDATES_PATH} 유지")
+        return
+
+    # 상승 시그널을 총점 내림차순으로 정렬해 상위 후보를 쉽게 식별하도록 구성
+    signals_out.sort(
+        key=lambda x: (x["category"] != "BEARISH", x.get("total_30") or 0.0),
+        reverse=True,
+    )
+
+    payload = {
+        "updated_at_kst": kst_now.strftime("%Y-%m-%d %H:%M:%S"),
+        "mode": mode,
+        "signal_count": len(signals_out),
+        "track_count": len(track_hits),
+        "signals": signals_out,
+        "tracks": track_hits,
+    }
+
+    os.makedirs(os.path.dirname(LATEST_CANDIDATES_PATH), exist_ok=True)
+    with open(LATEST_CANDIDATES_PATH, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2, default=str)
+
+    print(f"✅ 최신 후보 종목 저장 완료: {LATEST_CANDIDATES_PATH} (시그널 {len(signals_out)}건 · 3-Track {len(track_hits)}건)")
 
 
 # ==============================================================================
@@ -1440,8 +1499,8 @@ def send_v3_email(grouped_results: dict, track_hits: list, kst_now: datetime, is
             📊 [{today_str} {time_str} KST · {mode_badge}] DART 시그널 유형별 정밀 포착 리포트 (당일 {total_cnt}종목 · 3-Track {len(track_hits)}종목)
         </h2>
         <p style="font-size:13px; color:{C_BLACK}; margin-top:4px; line-height:1.55;">
-            • <b style="color:{C_BLUE};">종목명 클릭</b> → 네이버 금융 / <b style="color:{C_BLUE};">공시제목 클릭</b> → DART 원문<br>
-            • <b style="color:{C_GREEN};">실전 승률 필터:</b> 총점 <b style="color:{C_GREEN};">20점↑ 최우선</b> · <b style="color:{C_BLUE};">15점↑ 유효</b> · <b style="color:{C_RED};">15점 미만 관망</b> | <b style="color:{C_RED};">하락·희석 시그널은 붉은 음영(보유종목 진한 빨강)</b>으로 구분 표시됩니다.
+- <b style="color:{C_BLUE};">종목명 클릭</b> → 네이버 금융 / <b style="color:{C_BLUE};">공시제목 클릭</b> → DART 원문<br>
+- <b style="color:{C_GREEN};">실전 승률 필터:</b> 총점 <b style="color:{C_GREEN};">20점↑ 최우선</b> · <b style="color:{C_BLUE};">15점↑ 유효</b> · <b style="color:{C_RED};">15점 미만 관망</b> | <b style="color:{C_RED};">하락·희석 시그널은 붉은 음영(보유종목 진한 빨강)</b>으로 구분 표시됩니다.
         </p>
         <table style="border-collapse:collapse; width:100%; margin:10px 0;">
             <tr>{summary_cells}</tr>
@@ -1460,7 +1519,7 @@ def send_v3_email(grouped_results: dict, track_hits: list, kst_now: datetime, is
     with smtplib.SMTP_SSL("smtp.naver.com", 465) as server:
         server.login(NAVER_USER, NAVER_PW)
         server.sendmail(NAVER_USER, TO_EMAIL, msg.as_string())
-    print(f"✅ [{today_str} {time_str} KST · {mode_badge}] 네이버 메일({TO_EMAIL}) 발송 완료!")
+    print(f"✅ [{today_str} {time_str} KST · {mode_badge}] 네이버 메일 발송 완료!")
 
 
 if __name__ == "__main__":
@@ -1471,4 +1530,5 @@ if __name__ == "__main__":
     kst_now = datetime.now(KST)
     is_rt = (args.mode == "realtime")
     grouped_hits, track_hits = scan_all_signals_v3(kst_now, is_realtime_mode=is_rt)
+    save_latest_candidates(grouped_hits, track_hits, kst_now, mode=args.mode)
     send_v3_email(grouped_hits, track_hits, kst_now, is_realtime_mode=is_rt)
