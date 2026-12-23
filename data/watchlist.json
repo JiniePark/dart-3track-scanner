@@ -1,41 +1,5 @@
 [
   {
-    "stock_code": "081660",
-    "name": "미스토홀딩스",
-    "score": 19.5,
-    "pattern": "P-01",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-22",
-    "last_seen": "2026-12-22",
-    "rcept_no": "",
-    "note": "기취득 자사주 804,654주(1.5%, 장부가 350억) 이익소각 결정(예정일 12/29) · 우선 2순위 코어",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "005960",
-    "name": "동부건설",
-    "score": 18.9,
-    "pattern": "P-02A",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-22",
-    "last_seen": "2026-12-22",
-    "rcept_no": "",
-    "note": "앰코테크놀로지코리아 4,446억(매출 25.28%) 단독 수주, 선급금 유 · 수주 1위",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "007370",
-    "name": "진양제약",
-    "score": 18.2,
-    "pattern": "P-06",
-    "signal": "상승",
-    "first_seen": "2026-12-22",
-    "last_seen": "2026-12-22",
-    "rcept_no": "",
-    "note": "보통주 주당 150원(시가배당률 4.1%) 결산배당 확정(배당기준일 12/31)",
-    "status": "ACTIVE"
-  },
-  {
     "stock_code": "005830",
     "name": "DB손해보험",
     "score": 17.2,
@@ -46,18 +10,6 @@
     "rcept_no": "",
     "note": "기취득 자사주 4,856,880주(7.42%, 약 8,150억) 전량 소각(예정일 12/28) · 최우선 1순위 코어",
     "status": "PINNED"
-  },
-  {
-    "stock_code": "032960",
-    "name": "동일기연",
-    "score": 17.1,
-    "pattern": "P-01",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-22",
-    "last_seen": "2026-12-22",
-    "rcept_no": "",
-    "note": "기취득 자사주 735,109주(4.18%, 19.1억) 소각 · 초저유동성 유의",
-    "status": "ACTIVE"
   },
   {
     "stock_code": "007700",
@@ -118,5 +70,53 @@
     "rcept_no": "20261215000266",
     "note": "Step 1~4 파이프라인 기존 추적 종목(교환사채/리스크 원문 검증 연동)",
     "status": "PINNED"
+  },
+  {
+    "stock_code": "081660",
+    "name": "미스토홀딩스",
+    "score": 19.5,
+    "pattern": "P-01",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-22",
+    "last_seen": "2026-12-22",
+    "rcept_no": "",
+    "note": "기취득 자사주 804,654주(1.5%, 장부가 350억) 이익소각 결정(예정일 12/29) · 우선 2순위 코어",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "005960",
+    "name": "동부건설",
+    "score": 18.9,
+    "pattern": "P-02A",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-22",
+    "last_seen": "2026-12-22",
+    "rcept_no": "",
+    "note": "앰코테크놀로지코리아 4,446억(매출 25.28%) 단독 수주, 선급금 유 · 수주 1위",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "007370",
+    "name": "진양제약",
+    "score": 18.2,
+    "pattern": "P-06",
+    "signal": "상승",
+    "first_seen": "2026-12-22",
+    "last_seen": "2026-12-22",
+    "rcept_no": "",
+    "note": "보통주 주당 150원(시가배당률 4.1%) 결산배당 확정(배당기준일 12/31)",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "032960",
+    "name": "동일기연",
+    "score": 17.1,
+    "pattern": "P-01",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-22",
+    "last_seen": "2026-12-22",
+    "rcept_no": "",
+    "note": "기취득 자사주 735,109주(4.18%, 19.1억) 소각 · 초저유동성 유의",
+    "status": "ACTIVE"
   }
 ]
