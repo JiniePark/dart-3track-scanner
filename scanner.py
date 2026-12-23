@@ -53,13 +53,13 @@ def load_json_safe(filepath, default_data):
             content = f.read().strip()
             return json.loads(content) if content else default_data
     except Exception as e:
-        print(f"⚠️ {filepath} 읽기 예외로 기본값 적용: {e}")
+        print(f"⚠️ {filepath} 읽기 예외로 기본값 적용: {e}", flush=True)
         return default_data
 
 
 DEFAULT_CRITERIA = {
-    "daily_scan_days": 7,
-    "max_corps_to_evaluate": 80,
+    "daily_scan_days": 5,
+    "max_corps_to_evaluate": 35,
     "require_positive_net_cash": True,
     "realtime_alert": {
         "min_contract_sales_ratio_pct": 10.0,
@@ -228,7 +228,7 @@ def safe_dart_list(*args, **kwargs):
         res = dart.list(*args, **kwargs)
         return res if isinstance(res, pd.DataFrame) else pd.DataFrame()
     except Exception as e:
-        print(f"⚠️ DART 조회 예외 무시 ({args}, {kwargs}): {e}")
+        print(f"⚠️ DART 조회 예외 무시 ({args}, {kwargs}): {e}", flush=True)
         return pd.DataFrame()
 
 
@@ -281,9 +281,15 @@ def save_latest_candidates(grouped_results: dict, track_hits: list, kst_now: dat
                 "naver_url": r.get("naver_url"),
             })
 
+    # realtime 모드에서 3-Track 스캔을 생략한 경우 기존 캐시의 tracks 유지
+    effective_tracks = track_hits
+    if not effective_tracks and mode == "realtime":
+        prev_payload = load_json_safe(LATEST_CANDIDATES_PATH, {})
+        effective_tracks = prev_payload.get("tracks", [])
+
     # 신규 시그널과 3-Track 결과가 모두 0건이면 기존 유효 후보 파일을 덮어쓰지 않고 유지
-    if not signals_out and not track_hits:
-        print(f"ℹ️ 신규 포착 및 3-Track 후보 0건 — 기존 {LATEST_CANDIDATES_PATH} 유지")
+    if not signals_out and not effective_tracks:
+        print(f"ℹ️ 신규 포착 및 3-Track 후보 0건 — 기존 {LATEST_CANDIDATES_PATH} 유지", flush=True)
         return
 
     # 상승 시그널을 총점 내림차순으로 정렬해 상위 후보를 쉽게 식별하도록 구성
@@ -296,16 +302,16 @@ def save_latest_candidates(grouped_results: dict, track_hits: list, kst_now: dat
         "updated_at_kst": kst_now.strftime("%Y-%m-%d %H:%M:%S"),
         "mode": mode,
         "signal_count": len(signals_out),
-        "track_count": len(track_hits),
+        "track_count": len(effective_tracks),
         "signals": signals_out,
-        "tracks": track_hits,
+        "tracks": effective_tracks,
     }
 
     os.makedirs(os.path.dirname(LATEST_CANDIDATES_PATH), exist_ok=True)
     with open(LATEST_CANDIDATES_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2, default=str)
 
-    print(f"✅ 최신 후보 종목 저장 완료: {LATEST_CANDIDATES_PATH} (시그널 {len(signals_out)}건 · 3-Track {len(track_hits)}건)")
+    print(f"✅ 최신 후보 종목 저장 완료: {LATEST_CANDIDATES_PATH} (시그널 {len(signals_out)}건 · 3-Track {len(effective_tracks)}건)", flush=True)
 
 
 # ==============================================================================
@@ -329,9 +335,6 @@ def save_30d_history(history_map: dict) -> None:
 
 
 def evaluate_sequential_synergy(stock_code: str, today_str: str, rcept_no: str, current_cat: str, history_map: dict) -> dict:
-    """
-    최근 30일 내 동일 종목의 선행 공시 이력과 대조하여 연쇄 시그널 보너스 또는 무효화 경보 산출
-    """
     past_events = [
         e for e in history_map.get(stock_code, [])
         if e.get("rcept_no") != rcept_no and e.get("date") != today_str
@@ -377,7 +380,7 @@ def fetch_naver_stock_metrics(code: str) -> dict:
     }
     headers = {"User-Agent": "Mozilla/5.0"}
     try:
-        b = requests.get(f"https://m.stock.naver.com/api/stock/{code}/basic", headers=headers, timeout=6).json()
+        b = requests.get(f"https://m.stock.naver.com/api/stock/{code}/basic", headers=headers, timeout=5).json()
         p = parse_clean_float(b.get("closePrice"))
         if p and p > 0:
             out["price"] = int(p)
@@ -387,7 +390,7 @@ def fetch_naver_stock_metrics(code: str) -> dict:
 
     dps_fallback = None
     try:
-        integ = requests.get(f"https://m.stock.naver.com/api/stock/{code}/integration", headers=headers, timeout=6).json()
+        integ = requests.get(f"https://m.stock.naver.com/api/stock/{code}/integration", headers=headers, timeout=5).json()
         for item in (integ.get("totalInfos") or []):
             k = item.get("code") or item.get("key") or ""
             v = parse_clean_float(item.get("value"))
@@ -440,7 +443,6 @@ def score_stock_30pt(metrics: dict, signal_group_id: str = "", bonus_score: floa
     rev_g = metrics.get("rev_growth")
     op_g = metrics.get("op_growth")
 
-    # 1. 가치주 (10점)
     if pbr is None or pbr <= 0:
         s_pbr = 0.0
     elif pbr <= 0.45:
@@ -472,13 +474,11 @@ def score_stock_30pt(metrics: dict, signal_group_id: str = "", bonus_score: floa
         s_per = 0.4
     val_10 = round(min(10.0, s_pbr + s_per), 1)
 
-    # 2. 배당주 (10점)
     eff_dy = min(15.0, dy) if (dy is not None and dy > 0) else 0.0
     s_dy = min(8.0, eff_dy * 1.25)
     s_ret_bonus = 2.0 if signal_group_id in ("GRP_BUYBACK", "GRP_DIV_VALUEUP") else (0.5 if eff_dy > 0 else 0.0)
     div_10 = round(min(10.0, s_dy + s_ret_bonus), 1)
 
-    # 3. 성장주 (10점)
     if roe is None or roe <= 0:
         s_roe = 0.0
     else:
@@ -529,7 +529,7 @@ def query_opendart_structured_api(endpoint: str, corp_code: str, ymd_compact: st
         "end_de": ymd_compact,
     }
     try:
-        r = requests.get(url, params=params, timeout=6).json()
+        r = requests.get(url, params=params, timeout=5).json()
         if r.get("status") == "000" and r.get("list"):
             return r["list"]
     except Exception:
@@ -545,7 +545,7 @@ def extract_filing_timestamp(rcept_no: str, fallback_date: str, kst_now: datetim
         resp = requests.get(
             f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcept_no}",
             headers={"User-Agent": "Mozilla/5.0"},
-            timeout=5,
+            timeout=4,
         )
         if resp.status_code == 200:
             m = re.search(r"(20\d{2})[.\-/](\d{2})[.\-/](\d{2})\s+(\d{2}:\d{2})", resp.text)
@@ -564,9 +564,6 @@ def inspect_disclosure_pattern(
     report_nm: str,
     stock_metrics: dict,
 ) -> dict:
-    """
-    OpenDART 구조화 API + 본문 XML 이중 검증을 통해 패턴번호, 확정 방향성, 유효기간, 승률, 근거 산출
-    """
     gid = group_cfg["group_id"]
     pbr = stock_metrics.get("pbr")
     per = stock_metrics.get("per")
@@ -596,7 +593,6 @@ def inspect_disclosure_pattern(
         "rationale": group_cfg["default_rationale"] + val_summary,
     }
 
-    # 본문 XML 선행 안전 로드 (예외 발생해도 제목 기반 분류는 절대 중단되지 않도록 분리)
     clean_txt = ""
     try:
         raw_doc = dart.document(rcept_no)
@@ -605,7 +601,6 @@ def inspect_disclosure_pattern(
     except Exception:
         clean_txt = ""
 
-    # 1) 자사주 소각·취득
     if gid == "GRP_BUYBACK":
         retr_list = query_opendart_structured_api("stkRetrDecsn", corp_code, ymd_compact)
         aq_list = query_opendart_structured_api("stkAqDecsn", corp_code, ymd_compact)
@@ -634,7 +629,6 @@ def inspect_disclosure_pattern(
             res["detail_tag"] = f"자사주 취득{amt_eok}"
             res["rationale"] = f"자사주 매입 수급 유입으로 하방 경직성 확보 및 향후 소각 전환 여력 보유{val_summary}"
 
-    # 2) 대규모 단일판매·공급계약
     elif gid == "GRP_CONTRACT":
         ratio = None
         for pat_re in [
@@ -671,7 +665,6 @@ def inspect_disclosure_pattern(
             res["pattern_code"] = "[P-02B] 공급계약 체결(비율원문확인)형"
             res["detail_tag"] = "공급계약 공시"
 
-    # 3) 잠정실적·손익 30% 변경 & 신규시설투자 증설
     elif gid == "GRP_EARNINGS_CAPEX":
         if "시설" in report_nm or "유형자산" in report_nm:
             res["pattern_code"] = "[P-04] 설비투자·CAPA 증설형"
@@ -691,7 +684,6 @@ def inspect_disclosure_pattern(
             res["detail_tag"] = "이익 급증·흑자전환"
             res["rationale"] = f"손익구조 30%(15%) 이상 개선으로 기관·외국인 수급 및 6개월 실적 추세(PEAD) 진입{val_summary}"
 
-    # 4) 공개매수 · 5% 대량보유(일반)
     elif gid == "GRP_STAKE_5PCT":
         if "공개매수" in report_nm:
             res["pattern_code"] = "[P-05A] 공개매수 프리미엄형"
@@ -716,7 +708,6 @@ def inspect_disclosure_pattern(
             res["detail_tag"] = f"일반보고서(경영참여){holder_txt}"
             res["rationale"] = f"약식 제외 경영권 영향 목적 5% 공시로 지분 경쟁 및 주주환원 압력 부각{val_summary}"
 
-    # 5) 기업가치제고 · 현금배당
     elif gid == "GRP_DIV_VALUEUP":
         if "기업가치제고" in report_nm:
             res["pattern_code"] = "[P-06A] 기업가치제고(밸류업)형"
@@ -733,7 +724,6 @@ def inspect_disclosure_pattern(
             res["detail_tag"] = "현금배당 결정"
             res["rationale"] = f"배당금 확정 공시로 배당기준일까지 안정적 배당수익률 및 하방 경직성 확보{val_summary}"
 
-    # 6) 유증 · CB · 최대주주변경 (호재는 [표 6] 유지, 희석·리픽싱 악재는 [표 7]로 자동 이관!)
     elif gid == "GRP_CONTEXT_MNA":
         if "유상증자" in report_nm:
             piic_list = query_opendart_structured_api("piicDecsn", corp_code, ymd_compact)
@@ -749,7 +739,6 @@ def inspect_disclosure_pattern(
                 res["detail_tag"] = "제3자배정 유상증자"
                 res["rationale"] = f"일반공모가 아닌 제3자배정 방식으로 전략적 투자자(SI) 자금 유입 및 시너지 기대{val_summary}"
             elif "주주배정" in ic_mthn or "일반공모" in ic_mthn or "주주배정" in clean_txt or (fd_op_debt > fd_fclt and fd_op_debt > 0):
-                # 희석성 주주배정·채무상환 유상증자는 [표 7] 하락 경보로 자동 이관!
                 res["target_group_id"] = "GRP_BEARISH"
                 res["target_category"] = "BEARISH"
                 res["pattern_code"] = "[P-07C] 주주배정·채무상환 희석유증형"
@@ -811,7 +800,6 @@ def inspect_disclosure_pattern(
                 res["detail_tag"] = "인수주체 자본력 검증"
                 res["rationale"] = f"신규 최대주주의 본업 시너지 및 보호예수 기간 확인 필요{val_summary}"
 
-    # 7) 자사주처분 · 전환청구 · 계약해지 · 중대악재
     elif gid == "GRP_BEARISH":
         if "자기주식처분" in report_nm:
             res["pattern_code"] = "[P-08A] 자사주 시장처분 물량형"
@@ -971,12 +959,10 @@ def evaluate_corp_hard_pass(code, corp_name=""):
     return matched_track, summary, guru_note
 
 
-def scan_3track_and_tender_offers(kst_now: datetime, lookback_days: int = 7) -> list:
-    """
-    기존 공개매수·자진상폐·Track A/B/C(오너/컨소시엄/PEF) 돌파 종목 통합 스캔
-    """
+def scan_3track_and_tender_offers(kst_now: datetime, lookback_days: int = 5) -> list:
     start_dt = (kst_now - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
-    max_eval = CRITERIA.get("max_corps_to_evaluate", 80)
+    max_eval = CRITERIA.get("max_corps_to_evaluate", 35)
+    print(f"🔎 [scheduled] {start_dt}~ DART 공시 조회 중 (최대 {max_eval}개 종목 평가)...", flush=True)
     all_disc = safe_dart_list(start=start_dt)
     results = []
     seen_corps = set()
@@ -990,7 +976,6 @@ def scan_3track_and_tender_offers(kst_now: datetime, lookback_days: int = 7) -> 
     all_disc["flr_nm"] = all_disc.get("flr_nm", pd.Series(["-"] * len(all_disc))).fillna("-").astype(str).str.strip()
     listed = all_disc[all_disc["stock_code"].str.len() == 6]
 
-    # 1) 공개매수 / 자진상폐 촉매
     tender_df = listed[listed["report_nm"].str.contains("공개매수|자진상폐", na=False)]
     for _, r in tender_df.iterrows():
         sc = r["stock_code"]
@@ -1012,7 +997,6 @@ def scan_3track_and_tender_offers(kst_now: datetime, lookback_days: int = 7) -> 
             "dart_url": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}",
         })
 
-    # 2) Track A / B / C 엄격 돌파
     trigger_df = listed[listed["report_nm"].str.contains("대량보유|자기주식|소유상황", na=False)]
     checked = {}
     for _, r in trigger_df.iterrows():
@@ -1034,7 +1018,9 @@ def scan_3track_and_tender_offers(kst_now: datetime, lookback_days: int = 7) -> 
                 checked[sc] = (None, "", "")
             else:
                 checked[sc] = evaluate_corp_hard_pass(sc, cname)
-            time.sleep(0.12)
+                if len(checked) % 10 == 0:
+                    print(f"   ... 3-Track 평가 진행: {len(checked)}/{max_eval}개 종목", flush=True)
+            time.sleep(0.08)
 
         t_name, m_sum, g_note = checked[sc]
         if t_name:
@@ -1053,6 +1039,7 @@ def scan_3track_and_tender_offers(kst_now: datetime, lookback_days: int = 7) -> 
                 "dart_url": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={rcp}",
             })
 
+    print(f"✅ 3-Track 스캔 완료: {len(results)}종목 돌파", flush=True)
     return results
 
 
@@ -1071,16 +1058,24 @@ def scan_all_signals_v3(kst_now: datetime, is_realtime_mode: bool = True):
     exclude_spac = RT_CFG.get("exclude_spac_and_reit", True)
     bearish_all = RT_CFG.get("alert_bearish_for_all_market", True)
 
-    # 1) 기존 공개매수 · Track A/B/C 돌파 종목 스캔 (최근 7일 누적 기준)
-    track_hits = scan_3track_and_tender_offers(kst_now, lookback_days=CRITERIA.get("daily_scan_days", 7))
+    # 1) realtime 모드에서는 무거운 7일치 3-Track 스캔 생략 (scheduled에서만 실행)
+    if not is_realtime_mode:
+        track_hits = scan_3track_and_tender_offers(kst_now, lookback_days=CRITERIA.get("daily_scan_days", 5))
+    else:
+        print("⚡ [realtime] 3-Track 전체 스캔 생략 — 당일 신규 시그널만 초고속 스캔", flush=True)
+        track_hits = []
     track_corp_map = {t["stock_code"]: t["track_badge"] for t in track_hits}
 
     # 2) 당일 전체 공시 스캔
+    print(f"🔎 당일({today_str}) DART 전체 공시 조회 중...", flush=True)
     all_today = safe_dart_list(start=today_str, end=today_str)
     grouped_results = {g["group_id"]: [] for g in SIGNAL_GROUPS}
 
     if all_today.empty or not {"stock_code", "report_nm", "rcept_no"}.issubset(all_today.columns):
+        print("ℹ️ 당일 조회된 공시 없음", flush=True)
         return grouped_results, track_hits
+
+    print(f"📄 당일 조회된 공시 건수: {len(all_today)}건", flush=True)
 
     all_today["stock_code"] = all_today["stock_code"].fillna("").astype(str).str.strip()
     all_today["corp_code"] = all_today.get("corp_code", pd.Series([""] * len(all_today))).fillna("").astype(str).str.strip()
@@ -1136,17 +1131,18 @@ def scan_all_signals_v3(kst_now: datetime, is_realtime_mode: bool = True):
             "is_holding": sc in watchlist_codes,
         })
 
+    print(f"🎯 시그널 후보 추출: {len(candidates)}건", flush=True)
     if not candidates:
         return grouped_results, track_hits
 
     unique_codes = list({c["stock_code"] for c in candidates})
     metrics_map = {}
-    with ThreadPoolExecutor(max_workers=10) as ex:
+    with ThreadPoolExecutor(max_workers=8) as ex:
         for sc, m in zip(unique_codes, ex.map(fetch_naver_stock_metrics, unique_codes)):
             metrics_map[sc] = m
 
     ts_map = {}
-    with ThreadPoolExecutor(max_workers=10) as ex:
+    with ThreadPoolExecutor(max_workers=8) as ex:
         futs = {ex.submit(extract_filing_timestamp, c["rcept_no"], c["rcept_dt"], kst_now): c["rcept_no"] for c in candidates}
         for fut, rno in futs.items():
             ts_map[rno] = fut.result()
@@ -1160,18 +1156,16 @@ def scan_all_signals_v3(kst_now: datetime, is_realtime_mode: bool = True):
         m = metrics_map.get(sc, {})
 
         pat_info = inspect_disclosure_pattern(rno, ccode, ymd_compact, grp, c["report_nm"], m)
-        time.sleep(0.06)
+        time.sleep(0.05)
         if not pat_info.get("pass_filter", True):
             continue
 
         target_gid = pat_info["target_group_id"]
         target_cat = pat_info["target_category"]
 
-        # 하락 시그널 필터링 여부 체크 (기본값 True: 전체 출력 + 보유종목 붉은 음영 강조)
         if target_cat == "BEARISH" and not bearish_all and not c["is_holding"]:
             continue
 
-        # 30일 누적 공시 히스토리와 연쇄 시너지 대조
         seq = evaluate_sequential_synergy(sc, today_str, rno, target_cat, history_30d)
         track_bonus = 3.0 if (sc in track_corp_map and target_cat == "BULLISH") else 0.0
         sc_30 = score_stock_30pt(m, target_gid, bonus_score=(seq["bonus_score"] + track_bonus))
@@ -1218,7 +1212,6 @@ def scan_all_signals_v3(kst_now: datetime, is_realtime_mode: bool = True):
             "scores": sc_30,
         })
 
-    # 정렬: 하락 표([표 7])는 보유/관심종목 최우선 -> 승률순, 상승 표는 총점(30점 만점) 내림차순
     for gid in grouped_results:
         if gid == "GRP_BEARISH":
             grouped_results[gid].sort(key=lambda x: (x["is_holding"], x["est_win_rate"]), reverse=True)
@@ -1286,7 +1279,6 @@ def render_signal_group_table_html(group_cfg: dict, rows: list) -> str:
         tot = sc["total_30"]
         is_hold = r.get("is_holding", False)
 
-        # 행 음영 처리: 보유종목 하락(진한 빨강 음영), 시장 하락(연한 빨강 음영), 연쇄/3-Track 시너지(연한 초록 음영)
         if cat == "BEARISH":
             row_bg = BG_HELD_BEARISH if is_hold else BG_MKT_BEARISH
         elif r.get("has_synergy"):
@@ -1294,7 +1286,6 @@ def render_signal_group_table_html(group_cfg: dict, rows: list) -> str:
         else:
             row_bg = "#ffffff"
 
-        # 컷오프 등급 배지
         if cat == "BEARISH":
             grade_badge = (
                 f"<span style='color:{C_RED};font-weight:bold;'>[🚨 보유종목 긴급 청산경보]</span>"
@@ -1433,13 +1424,12 @@ def render_3track_summary_table_html(track_hits: list) -> str:
 def send_v3_email(grouped_results: dict, track_hits: list, kst_now: datetime, is_realtime_mode: bool):
     total_cnt = sum(len(v) for v in grouped_results.values())
     if is_realtime_mode and total_cnt == 0:
-        print("ℹ️ 신규 포착 시그널 0건 — 수시 알람 메일을 발송하지 않고 종료합니다.")
+        print("ℹ️ 신규 포착 시그널 0건 — 수시 알람 메일을 발송하지 않고 종료합니다.", flush=True)
         return
 
     today_str = kst_now.strftime("%Y-%m-%d")
     time_str = kst_now.strftime("%H:%M")
 
-    # 보유종목 하락 경보 유무 확인
     held_bearish = [r for r in grouped_results.get("GRP_BEARISH", []) if r.get("is_holding")]
     bull_items = [
         item for gid, rows in grouped_results.items() if gid != "GRP_BEARISH"
@@ -1480,7 +1470,6 @@ def send_v3_email(grouped_results: dict, track_hits: list, kst_now: datetime, is
 
     track_html = render_3track_summary_table_html(track_hits)
     tables_html = ""
-    # 보유종목 하락 경보가 있으면 [표 7]을 가장 먼저 배치해 즉각 대응 유도
     ordered_groups = list(SIGNAL_GROUPS)
     if held_bearish:
         bear_grp = [g for g in ordered_groups if g["group_id"] == "GRP_BEARISH"]
@@ -1516,10 +1505,10 @@ def send_v3_email(grouped_results: dict, track_hits: list, kst_now: datetime, is
     msg["To"] = TO_EMAIL
     msg.attach(MIMEText(full_html, "html", "utf-8"))
 
-    with smtplib.SMTP_SSL("smtp.naver.com", 465) as server:
+    with smtplib.SMTP_SSL("smtp.naver.com", 465, timeout=20) as server:
         server.login(NAVER_USER, NAVER_PW)
         server.sendmail(NAVER_USER, TO_EMAIL, msg.as_string())
-    print(f"✅ [{today_str} {time_str} KST · {mode_badge}] 네이버 메일 발송 완료!")
+    print(f"✅ [{today_str} {time_str} KST · {mode_badge}] 네이버 메일 발송 완료!", flush=True)
 
 
 if __name__ == "__main__":
