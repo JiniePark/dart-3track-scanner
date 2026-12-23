@@ -14,29 +14,31 @@ BASE_URL = "https://opendart.fss.or.kr/api"
 
 
 def load_step1_targets() -> list[dict]:
-    """Step 1 요약(triggered/watch)에서 중복 제거 후 대상 종목 추출"""
+    """Step 1 요약(triggered/watch)의 상태를 유지하면서 대상 종목 로드"""
+    step1_map: dict[str, str] = {}
+    if os.path.exists(STEP1_SUMMARY_JSON):
+        with open(STEP1_SUMMARY_JSON, "r", encoding="utf-8") as f:
+            s1 = json.load(f)
+        for row in s1.get("triggered", []):
+            step1_map[str(row["stock_code"]).zfill(6)] = "TRIGGERED"
+        for row in s1.get("watch", []):
+            sc = str(row["stock_code"]).zfill(6)
+            step1_map.setdefault(sc, "WATCH")
+
     env_val = os.environ.get("TARGET_STOCKS", "").strip()
     if env_val:
         return [
-            {"stock_code": s.strip().zfill(6), "step1_status": "MANUAL"}
+            {
+                "stock_code": s.strip().zfill(6),
+                "step1_status": step1_map.get(s.strip().zfill(6), "CLEAR"),
+            }
             for s in env_val.split(",")
             if s.strip()
         ]
 
     if not os.path.exists(STEP1_SUMMARY_JSON):
         raise FileNotFoundError(f"{STEP1_SUMMARY_JSON} 파일이 없습니다. Step 1을 먼저 실행하세요.")
-
-    with open(STEP1_SUMMARY_JSON, "r", encoding="utf-8") as f:
-        s1 = json.load(f)
-
-    targets: dict[str, str] = {}
-    for row in s1.get("triggered", []):
-        targets[str(row["stock_code"]).zfill(6)] = "TRIGGERED"
-    for row in s1.get("watch", []):
-        sc = str(row["stock_code"]).zfill(6)
-        targets.setdefault(sc, "WATCH")
-
-    return [{"stock_code": sc, "step1_status": st} for sc, st in targets.items()]
+    return [{"stock_code": sc, "step1_status": st} for sc, st in step1_map.items()]
 
 
 def load_corp_map() -> dict[str, str]:
@@ -93,7 +95,9 @@ def fetch_pykrx_supply(stock_code: str, start_ymd: str, end_ymd: str) -> dict:
     except Exception as e:
         result["errors"].append(f"공매도 조회 실패: {e}")
 
-    if result["errors"] and result["foreign_net_20d"] is None:
+    if result["trading_days"] == 0:
+        result["status"] = "NO_DATA"
+    elif result["errors"] and result["foreign_net_20d"] is None:
         result["status"] = "PARTIAL_OR_FAILED"
     return result
 
@@ -179,7 +183,14 @@ def main():
 
     print(f"[Step 2 자동화 완료] 대상 {len(results)}종목")
     for r in results:
-        print(f"- {r['stock_code']} | Step1={r['step1_status']} | 외인20일={r['supply_20d']['foreign_net_20d']} | 기관20일={r['supply_20d']['inst_net_20d']} | 공매도평균%={r['supply_20d']['short_ratio_avg_pct']} | 판정={r['combined_grade']}")
+        print(
+            f"- {r['stock_code']} | Step1={r['step1_status']} "
+            f"| 상태={r['supply_20d']['status']} "
+            f"| 외인20일={r['supply_20d']['foreign_net_20d']} "
+            f"| 기관20일={r['supply_20d']['inst_net_20d']} "
+            f"| 공매도평균%={r['supply_20d']['short_ratio_avg_pct']} "
+            f"| 판정={r['combined_grade']}"
+        )
 
 
 if __name__ == "__main__":
