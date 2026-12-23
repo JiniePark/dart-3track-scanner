@@ -1,36 +1,7 @@
 {
-  "updated_at": "2026-12-23 14:37:54",
+  "updated_at": "2026-12-23 16:17:02",
   "target_count": 1,
-  "new_event_count": 4,
+  "new_event_count": 0,
   "triggered": [],
-  "watch": [
-    {
-      "stock_code": "278470",
-      "rcept_dt": "20261215",
-      "rcept_no": "20261215000266",
-      "report_nm": "[기재정정]주요사항보고서(타법인주식및출자증권양수결정)",
-      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261215000266",
-      "is_correction": true,
-      "amount_info": ") 286,994 양수금액(원)(A) 320,024,092,268 총자산(원)(B) 771,737,546,894 총자산대비(%)(A/B) 41.47 자기자본(원)(C) 445,914,270,814 자기자본대비",
-      "equity_ratio_snippet": "4,270,814 자기자본대비(%)(A/C) 71.77 3. 양수후 소유주식수 및 지분비율 소유주식수(주) 336,994 지분비율(%) 87.30 4. 양수목적 지배지분 확보 및 브랜드 포트폴리오",
-      "maturity_rate_snippet": "차입처 차입금액 차입기간 담보대상 자산 비 고 - - - - - 소 계 - - - - 주) 당사는 양수대금을 보유자금 및 차입금으로 조달할 예정이나, 현재 차입금 조달에 관한 구체적 사항이 확정되지 않은 상태로, 이에 대하여는 확정 시점에 상기의 관련사항을 정정하여 공시할",
-      "collateral_snippet": "차입금액 차입기간 담보대상 자산 비 고 - - - - - 소 계 - - - - 주) 당사는 양수대금을 보유자금 및 차입금으로 조달할 예정이나, 현재 차입금 조달에 관한 구체적 사항이 확정되지 않은 상태로, 이에 대하여는 확정 시점에 상기의 관련사항을 정정하여 공시할 예정입",
-      "purpose_snippet": "미확인",
-      "invalidation_status": "WATCH"
-    },
-    {
-      "stock_code": "278470",
-      "rcept_dt": "20261215",
-      "rcept_no": "20261215000234",
-      "report_nm": "[기재정정]주요사항보고서(회사합병결정)",
-      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261215000234",
-      "is_correction": true,
-      "amount_info": "미확인",
-      "equity_ratio_snippet": "미확인",
-      "maturity_rate_snippet": "미확인",
-      "collateral_snippet": "없습니다.(3) 담보제공해당사항 없습니다.(4) 매입 및 매출 거래 (단위 : 백만원) 구분 회사명 대상회사 내역 금액 2025 (주)에이피알 (주)에이피알팩토리 매출 420 매입 1",
-      "purpose_snippet": "미확인",
-      "invalidation_status": "WATCH"
-    }
-  ]
+  "watch": []
 }
