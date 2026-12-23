@@ -24,8 +24,8 @@ concurrency:
 
 jobs:
   run-3track-scanner:
-    runs-on: ubuntu-latest      # ubuntu-slim -> ubuntu-latest로 변경
-    timeout-minutes: 30          # 10 -> 30으로 변경
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -57,10 +57,10 @@ jobs:
           echo "Running scanner in mode: $MODE"
           python scanner.py --mode "$MODE"
 
-      - name: Commit Alerted State & Latest Candidates
+      - name: Commit Alerted State, Latest Candidates & Watchlist
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add cache/alerted_rcept_nos.json cache/latest_candidates.json || true
-          git diff --staged --quiet || git commit -m "chore: update alerted_rcept_nos and latest_candidates [skip ci]"
+          git add cache/alerted_rcept_nos.json cache/latest_candidates.json data/watchlist.json || true
+          git diff --staged --quiet || git commit -m "chore: update alerted_rcept_nos, latest_candidates, and watchlist [skip ci]"
           git push || true
