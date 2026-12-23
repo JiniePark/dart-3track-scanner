@@ -1,0 +1,2 @@
+﻿stock_code,step1_status,foreign_net_20d,inst_net_20d,last_close,atr_20_pct,bt_win_rate_pct,bt_avg_ret_pct,action,target_ratio_of_std_pct,max_total_asset_pct,trim_step1_next_day_pctp,trim_step2_limit_pctp,trim_step2_limit_price,time_stop_days,sl_1_5x_atr_price,sl_2_0x_atr_price,avg_vol_20d,dart_url
+278470,WATCH,-371929,157532,297500,6.64,45.4,-0.98,비중 축소 (공시 WATCH + 백테스트 기대값 음수),75.0,3.0,12.5,12.5,303000,3,268000,258000,296339,https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261215000266
