@@ -39,6 +39,8 @@ jobs:
       - name: Run Step 2 Supply & Ownership Check
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
           TARGET_STOCKS: ${{ github.event.inputs.target_stocks || '' }}
           SUPPLY_LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '30' }}
         run: python prob_engine/supply_check.py
