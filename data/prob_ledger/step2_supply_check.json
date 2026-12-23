@@ -1,16 +1,16 @@
 {
-  "updated_at": "2026-12-23 14:43:06",
+  "updated_at": "2026-12-23 14:53:32",
   "target_count": 1,
   "results": [
     {
       "stock_code": "278470",
-      "step1_status": "MANUAL",
+      "step1_status": "WATCH",
       "supply_20d": {
         "status": "OK",
-        "trading_days": 0,
-        "foreign_net_20d": null,
-        "inst_net_20d": null,
-        "indiv_net_20d": null,
+        "trading_days": 20,
+        "foreign_net_20d": -371929,
+        "inst_net_20d": 157532,
+        "indiv_net_20d": 200458,
         "short_ratio_avg_pct": null,
         "errors": []
       },
