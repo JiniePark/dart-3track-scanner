@@ -72,6 +72,54 @@
     "status": "PINNED"
   },
   {
+    "stock_code": "016610",
+    "name": "DB증권",
+    "score": 22.0,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223000645",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "210540",
+    "name": "디와이파워",
+    "score": 21.0,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223000642",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "008370",
+    "name": "원풍",
+    "score": 20.0,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223000598",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "004590",
+    "name": "한국가구",
+    "score": 19.7,
+    "pattern": "P-01",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223000475",
+    "note": "소각 목적 여부 및 취득금액/시총 비율 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "081660",
     "name": "미스토홀딩스",
     "score": 19.5,
@@ -96,6 +144,18 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "010780",
+    "name": "아이에스동서",
+    "score": 18.8,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223000146",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "007370",
     "name": "진양제약",
     "score": 18.2,
@@ -108,6 +168,18 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "013120",
+    "name": "동원개발",
+    "score": 17.4,
+    "pattern": "P-02",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223900236",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "032960",
     "name": "동일기연",
     "score": 17.1,
@@ -117,6 +189,66 @@
     "last_seen": "2026-12-22",
     "rcept_no": "",
     "note": "기취득 자사주 735,109주(4.18%, 19.1억) 소각 · 초저유동성 유의",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "051360",
+    "name": "토비스",
+    "score": 17.0,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223000512",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "003070",
+    "name": "코오롱글로벌",
+    "score": 17.0,
+    "pattern": "P-02",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223800357",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "013580",
+    "name": "계룡건설산업",
+    "score": 16.2,
+    "pattern": "P-02",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223800114",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "006620",
+    "name": "동구바이오제약",
+    "score": 16.0,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223000634",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "005670",
+    "name": "푸드웰",
+    "score": 15.6,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-23",
+    "last_seen": "2026-12-23",
+    "rcept_no": "20261223000081",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   }
 ]
