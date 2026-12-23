@@ -105,11 +105,17 @@ def extract_key_fields(text: str, report_nm: str) -> dict:
 
 
 def judge_status(row: dict) -> str:
-    m = re.search(r"([\d.]+)\s*%", row.get("equity_ratio_snippet", ""))
+    # 1) 자기자본 대비 비율: "자기자본대비(%)(A/C) 71.77" 및 "71.77%" 양쪽 패턴 모두 인식
+    eq_text = row.get("equity_ratio_snippet", "")
+    m = re.search(r"자기자본\s*대비[^\d]{0,20}([\d.]+)", eq_text) or re.search(r"([\d.]+)\s*%", eq_text)
     if m and float(m.group(1)) >= 20.0:
         return "TRIGGERED"
-    if any(w in row.get("collateral_snippet", "") for w in ("담보", "연대보증", "지급보증")):
-        return "WATCH"
+
+    # 2) 담보·연대보증: 부정문("해당사항 없", "없습니다") 제외 후 판정
+    col_text = row.get("collateral_snippet", "")
+    if any(w in col_text for w in ("담보", "연대보증", "지급보증")):
+        if not re.search(r"(담보제공|연대보증|지급보증)\s*(해당사항\s*)?없", col_text):
+            return "WATCH"
     return "CLEAR"
 
 
