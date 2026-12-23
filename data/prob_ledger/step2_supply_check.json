@@ -1,0 +1,37 @@
+{
+  "updated_at": "2026-12-23 14:43:06",
+  "target_count": 1,
+  "results": [
+    {
+      "stock_code": "278470",
+      "step1_status": "MANUAL",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 0,
+        "foreign_net_20d": null,
+        "inst_net_20d": null,
+        "indiv_net_20d": null,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-03",
+          "rcept_no": "20261203000458",
+          "repror": "BlackRockFundAdvisors",
+          "stkrt": "5.03",
+          "stkrt_irds": "5.03"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-10-30",
+          "rcept_no": "20261030000362",
+          "repror": "정재훈",
+          "stkrt": "0.75",
+          "stkrt_irds": "0.01"
+        },
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    }
+  ]
+}
