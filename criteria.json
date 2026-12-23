@@ -1,7 +1,7 @@
 {
   "screening_lookback_days": 90,
-  "daily_scan_days": 7,
-  "max_corps_to_evaluate": 80,
+  "daily_scan_days": 5,
+  "max_corps_to_evaluate": 30,
   "require_positive_net_cash": true,
   "realtime_alert": {
     "min_contract_sales_ratio_pct": 10.0,
