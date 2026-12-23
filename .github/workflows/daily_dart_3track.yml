@@ -34,7 +34,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
           # cache: 'pip'         # 계속 멈추면 이 줄은 주석 처리하거나 제거
 
       - name: Install dependencies
