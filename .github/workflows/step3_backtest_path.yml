@@ -1,0 +1,53 @@
+name: Step 3 - Volatility & Path Backtest
+
+on:
+  workflow_run:
+    workflows: ["Step 2 - Supply & Ownership Auto Check"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      target_stocks:
+        description: '수동 테스트 종목코드 (비우면 Step 2 결과 자동 로드)'
+        required: false
+        default: '278470'
+      lookback_days:
+        description: 'OHLCV 조회 기간(일)'
+        required: false
+        default: '240'
+
+permissions:
+  contents: write
+
+jobs:
+  run-step3-backtest:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pandas numpy pykrx
+
+      - name: Run Step 3 Backtest
+        env:
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+          TARGET_STOCKS: ${{ github.event.inputs.target_stocks || '' }}
+          BT_LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '240' }}
+        run: python prob_engine/backtest_path.py
+
+      - name: Commit Step 3 Result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/prob_ledger/step3_backtest_summary.json || true
+          git diff --staged --quiet || git commit -m "chore: auto-update step3 backtest summary [skip ci]"
+          git push || true
