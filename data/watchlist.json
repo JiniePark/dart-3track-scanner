@@ -192,6 +192,18 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "003010",
+    "name": "혜인",
+    "score": 17.3,
+    "pattern": "P-02",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224800171",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "032960",
     "name": "동일기연",
     "score": 17.1,
