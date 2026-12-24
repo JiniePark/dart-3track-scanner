@@ -96,6 +96,18 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "071320",
+    "name": "지역난방공사",
+    "score": 20.5,
+    "pattern": "P-03",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224800189",
+    "note": "영업이익 YoY +30% 이상 및 본업 성장 여부 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "318010",
     "name": "팜스빌",
     "score": 20.0,
@@ -129,6 +141,18 @@
     "last_seen": "2026-12-23",
     "rcept_no": "20261223000475",
     "note": "소각 목적 여부 및 취득금액/시총 비율 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "060980",
+    "name": "HL홀딩스",
+    "score": 19.5,
+    "pattern": "P-02",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224800192",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     "status": "ACTIVE"
   },
   {
