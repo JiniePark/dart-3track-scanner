@@ -72,6 +72,18 @@
     "status": "PINNED"
   },
   {
+    "stock_code": "011370",
+    "name": "서한",
+    "score": 22.0,
+    "pattern": "P-02",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224900880",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "016610",
     "name": "DB증권",
     "score": 22.0,
@@ -207,12 +219,24 @@
     "stock_code": "005960",
     "name": "동부건설",
     "score": 18.9,
-    "pattern": "P-02A",
+    "pattern": "P-02",
     "signal": "강한 상승",
     "first_seen": "2026-12-22",
-    "last_seen": "2026-12-22",
-    "rcept_no": "",
-    "note": "앰코테크놀로지코리아 4,446억(매출 25.28%) 단독 수주, 선급금 유 · 수주 1위",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224800881",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "002450",
+    "name": "삼익악기",
+    "score": 18.8,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224000592",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   },
   {
@@ -261,6 +285,18 @@
     "last_seen": "2026-12-24",
     "rcept_no": "20261224800171",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "033270",
+    "name": "유나이티드",
+    "score": 17.3,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224000611",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   },
   {
@@ -321,42 +357,6 @@
     "last_seen": "2026-12-24",
     "rcept_no": "20261224000518",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "023350",
-    "name": "한국종합기술",
-    "score": 16.4,
-    "pattern": "P-02",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
-    "rcept_no": "20261224800396",
-    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "001770",
-    "name": "SHD",
-    "score": 16.2,
-    "pattern": "P-01",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
-    "rcept_no": "20261224800239",
-    "note": "소각 목적 여부 및 취득금액/시총 비율 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "013580",
-    "name": "계룡건설산업",
-    "score": 16.2,
-    "pattern": "P-02",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-23",
-    "last_seen": "2026-12-23",
-    "rcept_no": "20261223800114",
-    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     "status": "ACTIVE"
   }
 ]
