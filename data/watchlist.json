@@ -84,6 +84,18 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "071320",
+    "name": "지역난방공사",
+    "score": 22.0,
+    "pattern": "P-03",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224800189",
+    "note": "영업이익 YoY +30% 이상 및 본업 성장 여부 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "016610",
     "name": "DB증권",
     "score": 22.0,
@@ -92,6 +104,30 @@
     "first_seen": "2026-12-23",
     "last_seen": "2026-12-23",
     "rcept_no": "20261223000645",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "012280",
+    "name": "영화금속",
+    "score": 21.2,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224000278",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "123890",
+    "name": "한국자산신탁",
+    "score": 21.0,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224000221",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   },
@@ -105,18 +141,6 @@
     "last_seen": "2026-12-23",
     "rcept_no": "20261223000642",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "071320",
-    "name": "지역난방공사",
-    "score": 20.5,
-    "pattern": "P-03",
-    "signal": "상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
-    "rcept_no": "20261224800189",
-    "note": "영업이익 YoY +30% 이상 및 본업 성장 여부 확인",
     "status": "ACTIVE"
   },
   {
@@ -144,18 +168,6 @@
     "status": "ACTIVE"
   },
   {
-    "stock_code": "012280",
-    "name": "영화금속",
-    "score": 19.7,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
-    "rcept_no": "20261224000278",
-    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
     "stock_code": "004590",
     "name": "한국가구",
     "score": 19.7,
@@ -177,18 +189,6 @@
     "last_seen": "2026-12-24",
     "rcept_no": "20261224800192",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "123890",
-    "name": "한국자산신탁",
-    "score": 19.5,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
-    "rcept_no": "20261224000221",
-    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   },
   {
@@ -261,6 +261,18 @@
     "last_seen": "2026-12-22",
     "rcept_no": "",
     "note": "보통주 주당 150원(시가배당률 4.1%) 결산배당 확정(배당기준일 12/31)",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "023350",
+    "name": "한국종합기술",
+    "score": 17.9,
+    "pattern": "P-02",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224800396",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     "status": "ACTIVE"
   },
   {
@@ -344,18 +356,6 @@
     "first_seen": "2026-12-24",
     "last_seen": "2026-12-24",
     "rcept_no": "20261224000338",
-    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "267850",
-    "name": "아시아나IDT",
-    "score": 16.5,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
-    "rcept_no": "20261224000518",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   }
