@@ -132,6 +132,18 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "012280",
+    "name": "영화금속",
+    "score": 19.7,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224000278",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "004590",
     "name": "한국가구",
     "score": 19.7,
@@ -153,6 +165,18 @@
     "last_seen": "2026-12-24",
     "rcept_no": "20261224800192",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "123890",
+    "name": "한국자산신탁",
+    "score": 19.5,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224000221",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   },
   {
@@ -264,6 +288,18 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "001770",
+    "name": "SHD",
+    "score": 16.2,
+    "pattern": "P-01",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224800239",
+    "note": "소각 목적 여부 및 취득금액/시총 비율 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "013580",
     "name": "계룡건설산업",
     "score": 16.2,
@@ -285,6 +321,18 @@
     "last_seen": "2026-12-23",
     "rcept_no": "20261223000634",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "011560",
+    "name": "세보엠이씨",
+    "score": 15.8,
+    "pattern": "P-02",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-24",
+    "rcept_no": "20261224900264",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     "status": "ACTIVE"
   },
   {
