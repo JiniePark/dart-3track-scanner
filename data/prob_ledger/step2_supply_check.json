@@ -1,5 +1,490 @@
 {
-  "updated_at": "2026-12-23 16:47:32",
-  "target_count": 0,
-  "results": []
+  "updated_at": "2026-12-24 10:35:31",
+  "target_count": 16,
+  "results": [
+    {
+      "stock_code": "016610",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": 9927,
+        "inst_net_20d": 228975,
+        "indiv_net_20d": -228689,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-23",
+          "rcept_no": "20261223000645",
+          "repror": "DB손해보험",
+          "stkrt": "39.44",
+          "stkrt_irds": "1.10"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-12-23",
+          "rcept_no": "20261223000679",
+          "repror": "DB손해보험",
+          "stkrt": "30.67",
+          "stkrt_irds": "0.58"
+        },
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    },
+    {
+      "stock_code": "210540",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -22167,
+        "inst_net_20d": -2095,
+        "indiv_net_20d": 24556,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-23",
+          "rcept_no": "20261223000642",
+          "repror": "디와이",
+          "stkrt": "38.58",
+          "stkrt_irds": "0.04"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-12-23",
+          "rcept_no": "20261223000616",
+          "repror": "정해영",
+          "stkrt": "0.01",
+          "stkrt_irds": "0.00"
+        },
+        "errors": []
+      },
+      "combined_grade": "CAUTION (공시 WATCH + 외인·기관 동반 순매도)"
+    },
+    {
+      "stock_code": "318010",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -721,
+        "inst_net_20d": 0,
+        "indiv_net_20d": -279,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000084",
+          "repror": "이병욱",
+          "stkrt": "65.66",
+          "stkrt_irds": "0.35"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-01-30",
+          "rcept_no": "20260130000121",
+          "repror": "신완균",
+          "stkrt": "0.02",
+          "stkrt_irds": "0.02"
+        },
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    },
+    {
+      "stock_code": "008370",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": 540,
+        "inst_net_20d": 3528,
+        "indiv_net_20d": -3692,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-23",
+          "rcept_no": "20261223000598",
+          "repror": "서승민",
+          "stkrt": "55.12",
+          "stkrt_irds": "0"
+        },
+        "elestock_latest": null,
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    },
+    {
+      "stock_code": "012280",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": 19777,
+        "inst_net_20d": 254,
+        "indiv_net_20d": -24450,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000278",
+          "repror": "삼신정밀",
+          "stkrt": "31.40",
+          "stkrt_irds": "0.05"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-11-03",
+          "rcept_no": "20261103000112",
+          "repror": "삼신정밀",
+          "stkrt": "17.69",
+          "stkrt_irds": "0.99"
+        },
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    },
+    {
+      "stock_code": "060980",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -18105,
+        "inst_net_20d": -7131,
+        "indiv_net_20d": 69,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-17",
+          "rcept_no": "20261217000469",
+          "repror": "정몽원",
+          "stkrt": "38.61",
+          "stkrt_irds": "0.80"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-06-05",
+          "rcept_no": "20260604000652",
+          "repror": "정지연",
+          "stkrt": "2.50",
+          "stkrt_irds": "0.10"
+        },
+        "errors": []
+      },
+      "combined_grade": "CAUTION (공시 WATCH + 외인·기관 동반 순매도)"
+    },
+    {
+      "stock_code": "123890",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -407001,
+        "inst_net_20d": -245053,
+        "indiv_net_20d": 628339,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000221",
+          "repror": "엠디엠",
+          "stkrt": "54.30",
+          "stkrt_irds": "0"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000183",
+          "repror": "문주현",
+          "stkrt": "12.86",
+          "stkrt_irds": "-2.45"
+        },
+        "errors": []
+      },
+      "combined_grade": "CAUTION (공시 WATCH + 외인·기관 동반 순매도)"
+    },
+    {
+      "stock_code": "081660",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -79991,
+        "inst_net_20d": 367126,
+        "indiv_net_20d": -67255,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000450",
+          "repror": "피에몬테",
+          "stkrt": "40.25",
+          "stkrt_irds": "-0.44"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-12-15",
+          "rcept_no": "20261215000312",
+          "repror": "피에몬테",
+          "stkrt": "40.11",
+          "stkrt_irds": "-0.43"
+        },
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    },
+    {
+      "stock_code": "136410",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -75139,
+        "inst_net_20d": -23340,
+        "indiv_net_20d": 101087,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000402",
+          "repror": "장지상",
+          "stkrt": "47.99",
+          "stkrt_irds": "-0.45"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-10-27",
+          "rcept_no": "20261027000245",
+          "repror": "장경갑",
+          "stkrt": "1.72",
+          "stkrt_irds": "-0.46"
+        },
+        "errors": []
+      },
+      "combined_grade": "CAUTION (공시 WATCH + 외인·기관 동반 순매도)"
+    },
+    {
+      "stock_code": "002450",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -221629,
+        "inst_net_20d": -27392,
+        "indiv_net_20d": -889865,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000592",
+          "repror": "스페코",
+          "stkrt": "50.91",
+          "stkrt_irds": "-0.28"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-12-22",
+          "rcept_no": "20261222000527",
+          "repror": "스페코",
+          "stkrt": "18.38",
+          "stkrt_irds": "0.06"
+        },
+        "errors": []
+      },
+      "combined_grade": "CAUTION (공시 WATCH + 외인·기관 동반 순매도)"
+    },
+    {
+      "stock_code": "010780",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -37873,
+        "inst_net_20d": -26247,
+        "indiv_net_20d": 65977,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-23",
+          "rcept_no": "20261223000146",
+          "repror": "권혁운",
+          "stkrt": "56.77",
+          "stkrt_irds": "0.00"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-10-14",
+          "rcept_no": "20261014000019",
+          "repror": "배기문",
+          "stkrt": "0.01",
+          "stkrt_irds": "0.00"
+        },
+        "errors": []
+      },
+      "combined_grade": "CAUTION (공시 WATCH + 외인·기관 동반 순매도)"
+    },
+    {
+      "stock_code": "013120",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": 72645,
+        "inst_net_20d": 322949,
+        "indiv_net_20d": -422508,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-21",
+          "rcept_no": "20261221000171",
+          "repror": "장복만",
+          "stkrt": "66.70",
+          "stkrt_irds": "0.88"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-05-13",
+          "rcept_no": "20260512000770",
+          "repror": "장호익",
+          "stkrt": "16.65",
+          "stkrt_irds": "0.01"
+        },
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    },
+    {
+      "stock_code": "033270",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -16226,
+        "inst_net_20d": 1681,
+        "indiv_net_20d": -22279,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000611",
+          "repror": "강원호",
+          "stkrt": "42.22",
+          "stkrt_irds": "0.03"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-11-26",
+          "rcept_no": "20261126000824",
+          "repror": "김귀자",
+          "stkrt": "0.38",
+          "stkrt_irds": "0.01"
+        },
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    },
+    {
+      "stock_code": "051360",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": 24769,
+        "inst_net_20d": 35978,
+        "indiv_net_20d": -66123,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-23",
+          "rcept_no": "20261223000512",
+          "repror": "김용범",
+          "stkrt": "25.15",
+          "stkrt_irds": "-0.26"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-09-03",
+          "rcept_no": "20260903000244",
+          "repror": "장은석",
+          "stkrt": "0.00",
+          "stkrt_irds": "0.00"
+        },
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    },
+    {
+      "stock_code": "021650",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -10167,
+        "inst_net_20d": 0,
+        "indiv_net_20d": -71833,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000338",
+          "repror": "삼영무역",
+          "stkrt": "49.37",
+          "stkrt_irds": "1.01"
+        },
+        "elestock_latest": null,
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    },
+    {
+      "stock_code": "267850",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": 176032,
+        "inst_net_20d": 2773,
+        "indiv_net_20d": -180339,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000518",
+          "repror": "대한항공",
+          "stkrt": "76.22",
+          "stkrt_irds": "76.22"
+        },
+        "elestock_latest": {
+          "rcept_dt": "2026-12-24",
+          "rcept_no": "20261224000521",
+          "repror": "대한항공",
+          "stkrt": "76.22",
+          "stkrt_irds": "76.22"
+        },
+        "errors": []
+      },
+      "combined_grade": "NORMAL"
+    }
+  ]
 }
