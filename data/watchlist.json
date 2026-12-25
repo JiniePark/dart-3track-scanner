@@ -78,7 +78,7 @@
     "pattern": "P-02",
     "signal": "강한 상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224900880",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     "status": "ACTIVE"
@@ -90,7 +90,7 @@
     "pattern": "P-03",
     "signal": "상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224800189",
     "note": "영업이익 YoY +30% 이상 및 본업 성장 여부 확인",
     "status": "ACTIVE"
@@ -114,7 +114,7 @@
     "pattern": "P-05",
     "signal": "상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224000278",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
@@ -126,7 +126,7 @@
     "pattern": "P-05",
     "signal": "상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224000221",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
@@ -150,7 +150,7 @@
     "pattern": "P-05",
     "signal": "상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224000084",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
@@ -186,7 +186,7 @@
     "pattern": "P-02",
     "signal": "강한 상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224800192",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     "status": "ACTIVE"
@@ -198,7 +198,7 @@
     "pattern": "P-05",
     "signal": "상승",
     "first_seen": "2026-12-22",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224000450",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
@@ -210,7 +210,7 @@
     "pattern": "P-05",
     "signal": "상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224000402",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
@@ -222,7 +222,7 @@
     "pattern": "P-02",
     "signal": "강한 상승",
     "first_seen": "2026-12-22",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224800881",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     "status": "ACTIVE"
@@ -234,7 +234,7 @@
     "pattern": "P-05",
     "signal": "상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224000592",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
@@ -270,7 +270,7 @@
     "pattern": "P-02",
     "signal": "강한 상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224800396",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     "status": "ACTIVE"
@@ -288,6 +288,18 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "033270",
+    "name": "유나이티드",
+    "score": 17.3,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
+    "rcept_no": "20261224000611",
+    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "003010",
     "name": "혜인",
     "score": 17.3,
@@ -297,18 +309,6 @@
     "last_seen": "2026-12-24",
     "rcept_no": "20261224800171",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "033270",
-    "name": "유나이티드",
-    "score": 17.3,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
-    "rcept_no": "20261224000611",
-    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   },
   {
@@ -354,7 +354,7 @@
     "pattern": "P-05",
     "signal": "상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
+    "last_seen": "2026-12-25",
     "rcept_no": "20261224000338",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
