@@ -1,12 +1,13 @@
 import html
 from datetime import datetime
+from typing import Any
 from zoneinfo import ZoneInfo
 
 KST = ZoneInfo("Asia/Seoul")
 DART_VIEW_BASE = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo="
 NAVER_ITEM_URL = "https://finance.naver.com/item/main.naver?code="
 
-TABLE_DEFS = [
+TABLE_DEFS: list[dict[str, Any]] = [
     {
         "no": 1,
         "key": "buyback",
@@ -81,14 +82,23 @@ TABLE_DEFS = [
 ]
 
 
-def _classify_table(row: dict) -> str:
-    code = str(row.get("pattern_code", "")).upper()
-    cat = str(row.get("category", "")).upper()
+def _safe_float(val: Any, default: float | None = None) -> float | None:
+    if val is None or isinstance(val, bool):
+        return default
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return default
+
+
+def _classify_table(row: dict[str, Any]) -> str:
+    code = str(row.get("pattern_code", "") or "").upper().strip()
+    cat = str(row.get("category", "") or "").upper().strip()
     if cat == "BEARISH" or code.startswith("P-08"):
         return "bearish"
     for td in TABLE_DEFS:
         if td["key"] != "bearish" and any(code.startswith(p) for p in td["prefixes"]):
-            return td["key"]
+            return str(td["key"])
     return "major5"
 
 
@@ -112,20 +122,39 @@ def _render_kpi_card(label: str, count: int, color: str) -> str:
     )
 
 
-def _fmt_metrics(r: dict) -> str:
-    parts = []
-    if r.get("pbr") is not None:
-        parts.append(f"PBR {float(r['pbr']):.2f}배")
-    if r.get("per") is not None:
-        parts.append(f"PER {float(r['per']):.1f}배")
-    if r.get("div_yield") is not None:
-        parts.append(f"배당 {float(r['div_yield']):.1f}%")
+def _fmt_metrics(r: dict[str, Any]) -> str:
+    parts: list[str] = []
+    pbr = _safe_float(r.get("pbr"))
+    per = _safe_float(r.get("per"))
+    dy = _safe_float(r.get("div_yield"))
+    if pbr is not None:
+        parts.append(f"PBR {pbr:.2f}배")
+    if per is not None:
+        parts.append(f"PER {per:.1f}배")
+    if dy is not None:
+        parts.append(f"배당 {dy:.1f}%")
     return ", ".join(parts)
 
 
-def _render_signal_table(td_def: dict, items: list[dict]) -> str:
-    is_danger = td_def.get("is_danger", False)
-    header_bg = td_def["color"]
+def _stock_link(corp: str, code: str) -> str:
+    esc_corp = html.escape(corp)
+    esc_code = html.escape(code)
+    if code:
+        return f"<a href='{NAVER_ITEM_URL}{esc_code}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{esc_corp}({esc_code})</a>"
+    return f"<span style='color:#1d4ed8;font-weight:bold'>{esc_corp}</span>"
+
+
+def _dart_link(rcept_no: str, text: str) -> str:
+    esc_text = html.escape(text)
+    clean_no = "".join(ch for ch in rcept_no if ch.isalnum())
+    if clean_no:
+        return f"<a href='{DART_VIEW_BASE}{clean_no}' style='color:#111827;text-decoration:none'>{esc_text}</a>"
+    return esc_text
+
+
+def _render_signal_table(td_def: dict[str, Any], items: list[dict[str, Any]]) -> str:
+    is_danger = bool(td_def.get("is_danger", False))
+    header_bg = str(td_def["color"])
     row_bg = "#fff5f5" if is_danger else "#ffffff"
     title = f"[표 {td_def['no']}] {td_def['title']} ({len(items)}건)"
 
@@ -136,18 +165,18 @@ def _render_signal_table(td_def: dict, items: list[dict]) -> str:
             f"<p style='font-size:12px;color:#6b7280;margin:4px 0 12px'>금회 포착된 해당 유형 공시가 없습니다.</p>"
         )
 
-    ordered = sorted(items, key=lambda x: float(x.get("total_score", 0)), reverse=True)
-    trs = []
+    ordered = sorted(items, key=lambda x: _safe_float(x.get("total_score"), 0.0) or 0.0, reverse=True)
+    trs: list[str] = []
     for idx, r in enumerate(ordered, 1):
-        corp = html.escape(str(r.get("corp_name", "")))
-        code = html.escape(str(r.get("stock_code", "")))
-        p_code = html.escape(str(r.get("pattern_code", "")))
-        p_label = html.escape(str(r.get("pattern_label", "")))
-        report_nm = html.escape(str(r.get("report_nm", "")))
-        rcept_no = str(r.get("rcept_no", ""))
-        score = float(r.get("total_score", 0.0))
+        corp = str(r.get("corp_name", "") or "")
+        code = str(r.get("stock_code", "") or "").strip()
+        p_code = html.escape(str(r.get("pattern_code", "") or ""))
+        p_label = html.escape(str(r.get("pattern_label", "") or ""))
+        report_nm = str(r.get("report_nm", "") or "")
+        rcept_no = str(r.get("rcept_no", "") or "").strip()
+        score = _safe_float(r.get("total_score"), 0.0) or 0.0
 
-        chg = r.get("change_pct")
+        chg = _safe_float(r.get("change_pct"))
         chg_str = f" ({chg:+.1f}%)" if chg is not None else ""
         surge_badge = (
             " <span style='background:#fef3c7;color:#92400e;font-size:10px;padding:1px 4px;border-radius:2px'>▲ 당일급등 추격금지</span>"
@@ -155,42 +184,45 @@ def _render_signal_table(td_def: dict, items: list[dict]) -> str:
             else ""
         )
 
-        v_s = r.get("value_score", "-")
-        d_s = r.get("div_score", "-")
-        g_s = r.get("growth_score", "-")
-        score_detail = f"<b>{score:.1f}점</b><br><span style='font-size:10px;color:#6b7280'>가치 {v_s} · 배당 {d_s} · 성장 {g_s}</span>"
+        v_s = html.escape(str(r.get("value_score", "-") if r.get("value_score") is not None else "-"))
+        d_s = html.escape(str(r.get("div_score", "-") if r.get("div_score") is not None else "-"))
+        g_s = html.escape(str(r.get("growth_score", "-") if r.get("growth_score") is not None else "-"))
+        score_detail = (
+            f"<b>{score:.1f}점</b><br>"
+            f"<span style='font-size:10px;color:#6b7280'>가치 {v_s} · 배당 {d_s} · 성장 {g_s}</span>"
+        )
 
-        sig_dir = html.escape(str(r.get("signal_dir", "하락/주의" if is_danger else "상승")))
-        validity = html.escape(str(r.get("validity", td_def["validity"])))
-        win_rate = html.escape(str(r.get("win_rate", td_def["win_rate"])))
-        dart_link = f"{DART_VIEW_BASE}{rcept_no}" if rcept_no else "#"
+        sig_dir = html.escape(str(r.get("signal_dir") or ("하락/주의" if is_danger else "상승")))
+        validity = html.escape(str(r.get("validity") or td_def["validity"]))
+        win_rate = html.escape(str(r.get("win_rate") or td_def["win_rate"]))
 
         trs.append(
             f"<tr style='background:{row_bg}'>"
             f"<td style='text-align:center;border:1px solid #e5e7eb;padding:6px'>{idx}</td>"
             f"<td style='border:1px solid #e5e7eb;padding:6px;white-space:nowrap'>"
-            f"<a href='{NAVER_ITEM_URL}{code}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{corp}({code})</a>"
-            f"<span style='font-size:11px;color:#374151'>{chg_str}</span>{surge_badge}</td>"
+            f"{_stock_link(corp, code)}"
+            f"<span style='font-size:11px;color:#374151'>{html.escape(chg_str)}</span>{surge_badge}</td>"
             f"<td style='border:1px solid #e5e7eb;padding:6px;white-space:nowrap;font-weight:bold;color:{header_bg}'>[{p_code}] {p_label}</td>"
             f"<td style='border:1px solid #e5e7eb;padding:6px;text-align:right;white-space:nowrap'>{score_detail}</td>"
             f"<td style='border:1px solid #e5e7eb;padding:6px;text-align:center;white-space:nowrap'>{_grade_badge(score, is_danger)}</td>"
-            f"<td style='border:1px solid #e5e7eb;padding:6px'><a href='{dart_link}' style='color:#111827;text-decoration:none'>{report_nm}</a></td>"
+            f"<td style='border:1px solid #e5e7eb;padding:6px'>{_dart_link(rcept_no, report_nm)}</td>"
             f"<td style='border:1px solid #e5e7eb;padding:6px;text-align:center;white-space:nowrap'>"
             f"<b>{sig_dir}</b><br><span style='font-size:10px;color:#4b5563'>{validity} · 승률 {win_rate}</span></td>"
             f"</tr>"
         )
 
-    top_summary = []
+    top_summary: list[str] = []
     for x in ordered[:3]:
         m = _fmt_metrics(x)
         m_txt = f", {m}" if m else ""
-        top_summary.append(f"{x.get('corp_name', '')}[{float(x.get('total_score', 0)):.1f}점{m_txt}]")
+        sc = _safe_float(x.get("total_score"), 0.0) or 0.0
+        top_summary.append(f"{x.get('corp_name', '')}[{sc:.1f}점{m_txt}]")
     top_names = ", ".join(top_summary)
 
     comment_box = (
         f"<div style='background:#f8fafc;border-left:3px solid {header_bg};padding:7px 10px;"
         f"font-size:11.5px;color:#334155;margin:0 0 16px'>"
-        f"<b>상위: {html.escape(top_names)}</b> — {html.escape(td_def['comment'])}"
+        f"<b>상위: {html.escape(top_names)}</b> — {html.escape(str(td_def['comment']))}"
         f"</div>"
     )
 
@@ -212,13 +244,13 @@ def _render_signal_table(td_def: dict, items: list[dict]) -> str:
     )
 
 
-def _render_table_0(three_track: dict | None) -> str:
+def _render_table_0(three_track: dict[str, Any] | None) -> str:
     if not three_track:
         return ""
     merged = (
-        three_track.get("Track A", [])
-        + three_track.get("Track B", [])
-        + three_track.get("Track C", [])
+        list(three_track.get("Track A", []))
+        + list(three_track.get("Track B", []))
+        + list(three_track.get("Track C", []))
     )
     if not merged:
         return (
@@ -226,46 +258,45 @@ def _render_table_0(three_track: dict | None) -> str:
             "border-radius:4px;font-size:13px'>[표 0] 최근 3-Track 돌파군 (0건)</h3>"
             "<p style='font-size:12px;color:#6b7280'>금회 3-Track 기준점 통과 종목이 없습니다.</p>"
         )
-    trs = []
+    trs: list[str] = []
     for idx, r in enumerate(merged, 1):
-        corp = html.escape(str(r.get("corp_name", "")))
-        code = html.escape(str(r.get("stock_code", "")))
-        rep = html.escape(str(r.get("report_nm", "")))
-        summary = html.escape(str(r.get("summary", "")))
-        dt = html.escape(str(r.get("rcept_dt", "-")))
-        rcept_no = str(r.get("rcept_no", ""))
+        corp = str(r.get("corp_name", "") or "")
+        code = str(r.get("stock_code", "") or "").strip()
+        rep = str(r.get("report_nm", "") or "")
+        summary = str(r.get("summary", "") or "")
+        dt = html.escape(str(r.get("rcept_dt", "-") or "-"))
+        rcept_no = str(r.get("rcept_no", "") or "").strip()
         trs.append(
-            f"<tr>"
+            "<tr>"
             f"<td style='border:1px solid #e5e7eb;padding:6px;text-align:center'>{idx}</td>"
-            f"<td style='border:1px solid #e5e7eb;padding:6px;white-space:nowrap'>"
-            f"<a href='{NAVER_ITEM_URL}{code}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{corp}({code})</a></td>"
-            f"<td style='border:1px solid #e5e7eb;padding:6px'><a href='{DART_VIEW_BASE}{rcept_no}' style='color:#111827'>{rep} | {summary}</a></td>"
+            f"<td style='border:1px solid #e5e7eb;padding:6px;white-space:nowrap'>{_stock_link(corp, code)}</td>"
+            f"<td style='border:1px solid #e5e7eb;padding:6px'>{_dart_link(rcept_no, f'{rep} | {summary}')}</td>"
             f"<td style='border:1px solid #e5e7eb;padding:6px;text-align:center;white-space:nowrap'>{dt}</td>"
-            f"</tr>"
+            "</tr>"
         )
     return (
         f"<h3 style='margin:22px 0 6px;padding:7px 10px;background:#1f2937;color:#fff;"
         f"border-radius:4px;font-size:13px'>[표 0] 최근 3-Track 돌파군 ({len(merged)}건)</h3>"
         f"<table style='border-collapse:collapse;width:100%;font-size:12px'>"
-        f"<tr style='background:#f3f4f6'><th style='border:1px solid #e5e7eb;padding:6px'>순위</th>"
-        f"<th style='border:1px solid #e5e7eb;padding:6px'>종목명</th>"
-        f"<th style='border:1px solid #e5e7eb;padding:6px'>공시 및 정량 지표</th>"
-        f"<th style='border:1px solid #e5e7eb;padding:6px'>접수일</th></tr>"
+        "<tr style='background:#f3f4f6'><th style='border:1px solid #e5e7eb;padding:6px'>순위</th>"
+        "<th style='border:1px solid #e5e7eb;padding:6px'>종목명</th>"
+        "<th style='border:1px solid #e5e7eb;padding:6px'>공시 및 정량 지표</th>"
+        "<th style='border:1px solid #e5e7eb;padding:6px'>접수일</th></tr>"
         + "\n".join(trs)
         + "</table>"
     )
 
 
 def build_precision_signal_email(
-    rows: list[dict],
-    three_track: dict | None,
+    rows: list[dict[str, Any]],
+    three_track: dict[str, Any] | None,
     slot_label: str,
     today_dash: str,
     prefix: str = "",
 ) -> tuple[str, str]:
     now_hhmm = datetime.now(KST).strftime("%H:%M")
 
-    buckets: dict[str, list[dict]] = {td["key"]: [] for td in TABLE_DEFS}
+    buckets: dict[str, list[dict[str, Any]]] = {str(td["key"]): [] for td in TABLE_DEFS}
     for r in rows:
         buckets[_classify_table(r)].append(r)
 
@@ -278,11 +309,12 @@ def build_precision_signal_email(
         )
 
     if rows:
-        top = max(rows, key=lambda x: float(x.get("total_score", 0)))
+        top = max(rows, key=lambda x: _safe_float(x.get("total_score"), 0.0) or 0.0)
         rest = max(len(rows) - 1, 0)
+        top_score = _safe_float(top.get("total_score"), 0.0) or 0.0
         subject = (
             f"{prefix}[DART 시그널 포착] {top.get('corp_name', '')}({top.get('stock_code', '')} · "
-            f"{float(top.get('total_score', 0)):.1f}점) 외 {rest}건 ({now_hhmm} KST)"
+            f"{top_score:.1f}점) 외 {rest}건 ({now_hhmm} KST)"
         )
     else:
         subject = f"{prefix}[DART 시그널 포착] {today_dash} 신규 포착 0건 ({now_hhmm} KST)"
@@ -298,7 +330,7 @@ def build_precision_signal_email(
         _render_kpi_card("하락·희석", len(buckets["bearish"]), "#b91c1c"),
     ])
 
-    tables_html = "\n".join(_render_signal_table(td, buckets[td["key"]]) for td in TABLE_DEFS)
+    tables_html = "\n".join(_render_signal_table(td, buckets[str(td["key"])]) for td in TABLE_DEFS)
     table_0_html = _render_table_0(three_track)
 
     body_html = f"""<!DOCTYPE html>
