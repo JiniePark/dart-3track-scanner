@@ -1,7 +1,8 @@
 import json
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
+KST = timezone(timedelta(hours=9))
 WATCHLIST_PATH = os.environ.get("WATCHLIST_PATH", "data/watchlist.json")
 MIN_SCORE = float(os.environ.get("WATCHLIST_MIN_SCORE", "15.0"))
 MAX_WATCHLIST = int(os.environ.get("WATCHLIST_MAX_ITEMS", "30"))
@@ -14,15 +15,34 @@ BLOCK_KEYWORDS = ("하락", "희석", "경보", "악재", "제외", "기재정�
 def load_watchlist(path: str = WATCHLIST_PATH) -> list[dict]:
     if not os.path.exists(path):
         return []
-    with open(path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    return data if isinstance(data, list) else []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            content = f.read().strip()
+        if not content:
+            return []
+        data = json.loads(content)
+        return data if isinstance(data, list) else []
+    except Exception as e:
+        print(f"[WARN] {path} 읽기 예외 -> 빈 목록 사용: {e}")
+        return []
 
 
 def save_watchlist(items: list[dict], path: str = WATCHLIST_PATH) -> None:
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(items, f, ensure_ascii=False, indent=2)
+    tmp_path = f"{path}.tmp.{os.getpid()}"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+        raise
 
 
 def is_eligible(candidate: dict) -> bool:
@@ -43,20 +63,7 @@ def is_eligible(candidate: dict) -> bool:
 
 
 def update_watchlist(candidates: list[dict], path: str = WATCHLIST_PATH) -> dict:
-    """
-    candidates 항목 예시:
-    {
-        "stock_code": "005830",
-        "name": "DB손해보험",
-        "score": 17.2,
-        "pattern": "P-01",
-        "signal": "강한 상승",
-        "rcept_no": "20261222000123",
-        "report_nm": "주식소각결정",
-        "note": "자사주 소각 결정"
-    }
-    """
-    today = datetime.now()
+    today = datetime.now(KST)
     today_str = today.strftime("%Y-%m-%d")
     cutoff_str = (today - timedelta(days=TTL_DAYS)).strftime("%Y-%m-%d")
 
@@ -97,6 +104,8 @@ def update_watchlist(candidates: list[dict], path: str = WATCHLIST_PATH) -> dict
             cur["signal"] = c.get("signal") or cur.get("signal", "")
             if c.get("rcept_no"):
                 cur["rcept_no"] = str(c["rcept_no"])
+            if c.get("report_nm"):
+                cur["report_nm"] = str(c["report_nm"])
             if c.get("note"):
                 cur["note"] = str(c["note"])
             updated += 1
@@ -110,12 +119,13 @@ def update_watchlist(candidates: list[dict], path: str = WATCHLIST_PATH) -> dict
                 "first_seen": today_str,
                 "last_seen": today_str,
                 "rcept_no": str(c.get("rcept_no") or ""),
+                "report_nm": str(c.get("report_nm") or ""),
                 "note": str(c.get("note") or ""),
                 "status": "ACTIVE",
             }
             added += 1
 
-    # PINNED 우선 보존 후 점수 내림차순·최신 갱신일 순 정렬 → MAX_WATCHLIST(30)개 제한
+    # PINNED 우선 보존 후 점수 내림차순·최신 갱신일 순 정렬 -> MAX_WATCHLIST(30)개 제한
     pinned = [v for v in existing_map.values() if v.get("status") == "PINNED"]
     active = [v for v in existing_map.values() if v.get("status") != "PINNED"]
 
