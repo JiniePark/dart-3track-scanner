@@ -1,41 +1,33 @@
-name: Run 3-Track DART Scanner
+name: DART 3-Track & Real-time Signal Scanner
 
 on:
   schedule:
-    # KST 기준 08:05 / 13:10 / 19:00 (UTC 기준 23:05 / 04:10 / 10:00)
-    - cron: "5 23 * * *"
-    - cron: "10 4 * * *"
-    - cron: "0 10 * * *"
+    # 1) 정기 브리핑: 08:30 KST (UTC 23:30 일~목) & 19:30 KST (UTC 10:30 월~금)
+    - cron: '30 23 * * 0-4'
+    - cron: '30 10 * * 1-5'
+    # 2) 수시 감시: 07:00, 07:30, 08:00 KST & 09:00~18:30 KST (08:30 중복 제거)
+    - cron: '*/30 22 * * 0-4'
+    - cron: '0 23 * * 0-4'
+    - cron: '*/30 0-9 * * 1-5'
   workflow_dispatch:
     inputs:
       mode:
-        description: "실행 모드 (scheduled 또는 realtime)"
-        required: false
-        default: "scheduled"
-      slot:
-        description: "회차 (AUTO, MORNING, AFTERNOON, CLOSING)"
-        required: false
-        default: "AUTO"
-      lookback_days:
-        description: "수동 재검증 조회 일수 (비우면 주말=주간전체, 평일=3영업일)"
-        required: false
-        default: ""
-      force_reeval:
-        description: "캐시 무시 재평가 (true/false)"
-        required: false
-        default: "false"
-      skip_alerted_dedup:
-        description: "중복 발송 이력 무시 (true/false)"
-        required: false
-        default: "false"
+        description: '실행 모드 선택 (realtime: 수시 즉시포착 / scheduled: 정기 3-Track 브리핑)'
+        required: true
+        default: 'realtime'
 
 permissions:
   contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   run-3track-scanner:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -43,74 +35,37 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.12'
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
-      - name: Resolve KST run slot and manual options
-        id: ctx
-        shell: bash
-        run: |
-          SLOT_IN="${{ github.event.inputs.slot || 'AUTO' }}"
-          if [ "$SLOT_IN" = "AUTO" ] || [ -z "$SLOT_IN" ]; then
-            HOUR_KST=$(TZ=Asia/Seoul date +%H)
-            if [ "$HOUR_KST" -lt 11 ]; then
-              SLOT="MORNING"
-            elif [ "$HOUR_KST" -lt 16 ]; then
-              SLOT="AFTERNOON"
-            else
-              SLOT="CLOSING"
-            fi
-          else
-            SLOT="$SLOT_IN"
-          fi
-          MODE="${{ github.event.inputs.mode || 'scheduled' }}"
-          LOOKBACK="${{ github.event.inputs.lookback_days || '' }}"
-          FORCE_REEVAL=$([ "${{ github.event.inputs.force_reeval }}" = "true" ] && echo "1" || echo "0")
-          SKIP_DEDUP=$([ "${{ github.event.inputs.skip_alerted_dedup }}" = "true" ] && echo "1" || echo "0")
-          echo "slot=$SLOT" >> "$GITHUB_OUTPUT"
-          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
-          echo "lookback=$LOOKBACK" >> "$GITHUB_OUTPUT"
-          echo "force_reeval=$FORCE_REEVAL" >> "$GITHUB_OUTPUT"
-          echo "skip_dedup=$SKIP_DEDUP" >> "$GITHUB_OUTPUT"
-
-      - name: Run 3-Track DART Scanner & Send Naver Mail
+      - name: Run DART Scanner (Realtime or Scheduled)
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           NAVER_USER: ${{ secrets.NAVER_USER }}
           NAVER_PW: ${{ secrets.NAVER_PW }}
           TO_EMAIL: ${{ secrets.TO_EMAIL }}
-          RUN_SLOT: ${{ steps.ctx.outputs.slot }}
-          LOOKBACK_DAYS: ${{ steps.ctx.outputs.lookback }}
-          FORCE_REEVAL: ${{ steps.ctx.outputs.force_reeval }}
-          SKIP_ALERTED_DEDUP: ${{ steps.ctx.outputs.skip_dedup }}
-          MAX_NEW_EVAL_PER_RUN: "80"
-          MAX_SCAN_SECONDS: "420"
-          MAX_QUOTE_WORKERS: "8"
-          MAX_QUOTE_FETCH: "80"
         run: |
-          ARGS=(--mode "${{ steps.ctx.outputs.mode }}" --slot "${{ steps.ctx.outputs.slot }}")
-          if [ -n "${{ steps.ctx.outputs.lookback }}" ]; then
-            ARGS+=(--lookback-days "${{ steps.ctx.outputs.lookback }}")
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            MODE="${{ github.event.inputs.mode }}"
+          elif [ "${{ github.event.schedule }}" == "30 23 * * 0-4" ] || [ "${{ github.event.schedule }}" == "30 10 * * 1-5" ]; then
+            MODE="scheduled"
+          else
+            MODE="realtime"
           fi
-          if [ "${{ steps.ctx.outputs.force_reeval }}" = "1" ]; then
-            ARGS+=(--force-reeval)
-          fi
-          if [ "${{ steps.ctx.outputs.skip_dedup }}" = "1" ]; then
-            ARGS+=(--skip-alerted-dedup)
-          fi
-          python scanner.py "${ARGS[@]}"
+          echo "Running scanner in mode: $MODE"
+          python -u scanner.py --mode "$MODE"
 
-      - name: Commit cache and watchlist updates
+      - name: Commit Alerted State, Latest Candidates, Eval Cache & Watchlist
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A cache/ data/watchlist.json || true
-          if ! git diff --cached --quiet; then
-            DATE_KST=$(TZ=Asia/Seoul date +%Y-%m-%d)
-            git commit -m "chore: update cache and watchlist (${DATE_KST})"
-            git push
+          for f in cache/alerted_rcept_nos.json cache/latest_candidates.json cache/corp_eval_cache.json data/watchlist.json; do
+            [ -f "$f" ] && git add "$f"
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update alerted_rcept_nos, latest_candidates, corp_eval_cache, and watchlist [skip ci]"
+            git pull --rebase origin main || { git rebase --abort || true; echo "::warning::rebase conflict on push"; exit 0; }
+            git push origin main
           fi
