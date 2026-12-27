@@ -10,6 +10,14 @@ on:
     - cron: '0 10 * * 1-5'
   workflow_dispatch:
     inputs:
+      mode:
+        description: '실행 모드 (scheduled, realtime)'
+        required: false
+        default: 'scheduled'
+        type: choice
+        options:
+          - scheduled
+          - realtime
       slot:
         description: '실행 회차 (AUTO, MORNING, AFTERNOON, CLOSING)'
         required: false
@@ -21,9 +29,15 @@ on:
           - AFTERNOON
           - CLOSING
 
+concurrency:
+  group: dart-3track-scanner
+  cancel-in-progress: false
+
 jobs:
   run-3track-scanner:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -62,4 +76,19 @@ jobs:
           NAVER_PW: ${{ secrets.NAVER_PW }}
           TO_EMAIL: ${{ secrets.TO_EMAIL }}
           RUN_SLOT: ${{ steps.slot.outputs.slot }}
-        run: python scanner.py
+        run: |
+          python scanner.py \
+            --mode "${{ inputs.mode || 'scheduled' }}" \
+            --slot "${{ steps.slot.outputs.slot }}"
+
+      - name: Commit cache and watchlist updates
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add cache/ data/watchlist.json 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update dart cache and watchlist (${{ steps.slot.outputs.slot }})"
+            git pull --rebase --autostash origin HEAD || true
+            git push
+          fi
