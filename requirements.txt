@@ -1,3 +1,4 @@
 opendartreader
 pandas
 requests
+tzdata
