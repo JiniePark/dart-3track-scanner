@@ -2,8 +2,8 @@ name: Step 1 - DART Detail Auto Parser
 
 on:
   schedule:
-    # 평일 18:40 KST (09:40 UTC) 자동 실행
-    - cron: '40 9 * * 1-5'
+    # 평일 19:20 KST (10:20 UTC) 자동 실행 — 메인 스캐너 장후(19:00 KST) 갱신 완료 후 실행
+    - cron: '20 10 * * 1-5'
   workflow_dispatch:
     inputs:
       target_stocks:
@@ -17,6 +17,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: step1-dart-detail
+  cancel-in-progress: false
 
 jobs:
   run-step1-dart-detail:
@@ -43,9 +47,13 @@ jobs:
         run: python prob_engine/dart_detail.py
 
       - name: Commit Updated Ledger & Summary
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/prob_ledger/event_details.csv data/prob_ledger/step1_latest_summary.json cache/corp_code_map.json || true
-          git diff --staged --quiet || git commit -m "chore: auto-update step1 DART detail ledger [skip ci]"
-          git push || true
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: auto-update step1 DART detail ledger [skip ci]"
+            git pull --rebase --autostash origin HEAD
+            git push
+          fi
