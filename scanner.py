@@ -3,28 +3,77 @@ import json
 import os
 import re
 import smtplib
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from email.header import Header
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
+import pandas as pd
 import requests
 
 from prob_engine.watchlist_manager import load_watchlist, update_watchlist
+
+# OpenDartReader 안전 임포트 (3-Track 정량 평가용)
+try:
+    from opendartreader import OpenDartReader
+except ImportError:
+    try:
+        import OpenDartReader as _odr
+        OpenDartReader = _odr if callable(_odr) else getattr(_odr, "OpenDartReader", None)
+    except Exception:
+        OpenDartReader = None
 
 KST = timezone(timedelta(hours=9))
 DART_API_BASE = "https://opendart.fss.or.kr/api"
 DART_VIEW_BASE = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo="
 NAVER_ITEM_URL = "https://finance.naver.com/item/main.naver?code="
 NAVER_M_BASE = "https://m.stock.naver.com/api/stock"
+
 ALERT_STATE_PATH = "cache/alerted_rcept_nos.json"
+LATEST_CANDIDATES_PATH = "cache/latest_candidates.json"
+CORP_EVAL_CACHE_PATH = "cache/corp_eval_cache.json"
+CRITERIA_PATH = "criteria.json"
 
 DART_API_KEY = os.environ.get("DART_API_KEY", "").strip()
 NAVER_USER = os.environ.get("NAVER_USER", "").strip()
 NAVER_PW = os.environ.get("NAVER_PW", "").strip()
 TO_EMAIL = os.environ.get("TO_EMAIL", "").strip() or NAVER_USER
 
-# 시그널 정규표현식 패턴 마스터
+ALERT_KEEP_DAYS = 7
+EVAL_CACHE_TTL_DAYS = 14
+MORNING_MAX_NEW_EVAL = 15
+
+DEFAULT_CRITERIA = {
+    "daily_scan_days": 7,
+    "max_corps_to_evaluate": 80,
+    "track_a_owner_delist": {
+        "min_major_share_pct": 45.0,
+        "max_debt_ratio_pct": 85.0,
+    },
+    "track_b_consortium": {
+        "min_major_share_pct": 25.0,
+        "max_major_share_pct": 49.5,
+        "min_external_fund_pct": 5.0,
+    },
+    "track_c_pef_driven": {
+        "min_pef_share_pct": 10.0,
+        "exclude_simple_filing": True,
+        "pef_keywords": [
+            "사모", "PEF", "인베스트", "파트너스", "캐피탈",
+            "에쿼티", "유한회사", "유암코", "Fund", "펀드",
+        ],
+        "exclude_fund_names": [
+            "삼성자산운용", "미래에셋자산운용", "KB자산운용",
+            "한국투자신탁운용", "신한자산운용", "한화자산운용",
+            "NH-Amundi", "키움투자자산운용", "교보악사자산운용",
+        ],
+    },
+}
+
+# 시그널 정규표현식 패턴 마스터 (ㆍ/· 및 공백 양쪽 허용)
 SIGNAL_PATTERNS = [
     {
         "code": "P-01",
@@ -41,7 +90,7 @@ SIGNAL_PATTERNS = [
         "label": "단일판매·공급계약",
         "signal_dir": "강한 상승",
         "horizon": "T+1 ~ T+20",
-        "regex": re.compile(r"(단일판매ㆍ공급계약체결|단일판매\s*공급계약)"),
+        "regex": re.compile(r"(단일판매\s*[ㆍ·]?\s*공급계약\s*체결|단일판매\s*공급계약)"),
         "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     },
     {
@@ -69,7 +118,7 @@ SIGNAL_PATTERNS = [
         "signal_dir": "상승",
         "horizon": "T+1 ~ T+20",
         "regex": re.compile(r"(공개매수신고서|주식등의대량보유상황보고서)"),
-        "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+        "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
     },
     {
         "code": "P-06",
@@ -77,7 +126,7 @@ SIGNAL_PATTERNS = [
         "label": "밸류업·현금배당",
         "signal_dir": "상승",
         "horizon": "T+1 ~ 배당기준일",
-        "regex": re.compile(r"(기업가치제고계획|현금ㆍ현물배당결정|배당기준일결정)"),
+        "regex": re.compile(r"(기업가치제고계획|현금\s*[ㆍ·]?\s*현물\s*배당결정|현금배당결정|배당기준일결정)"),
         "note": "배당성향 상향·시가배당률 4% 이상 여부 확인",
     },
     {
@@ -95,20 +144,62 @@ SIGNAL_PATTERNS = [
         "label": "자사주처분·전환청구·중대악재 경보",
         "signal_dir": "하락·경보",
         "horizon": "즉시 점검",
-        "regex": re.compile(r"(자기주식처분결정|전환청구권행사|횡령ㆍ배임혐의발생|영업정지|감사의견비적정|불성실공시법인지정)"),
+        "regex": re.compile(
+            r"(자기주식처분결정|전환청구권행사|횡령\s*[ㆍ·]?\s*배임혐의발생|"
+            r"영업정지|감사의견비적정|불성실공시법인지정|상장폐지)"
+        ),
         "note": "희석 물량 및 재무·거래정지 리스크 즉시 점검",
     },
 ]
 
-SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "Mozilla/5.0"})
+_THREAD_LOCAL = threading.local()
+
+
+def get_session() -> requests.Session:
+    if not hasattr(_THREAD_LOCAL, "session"):
+        s = requests.Session()
+        s.headers.update({"User-Agent": "Mozilla/5.0"})
+        _THREAD_LOCAL.session = s
+    return _THREAD_LOCAL.session
+
+
+def ensure_parent_dir(path: str) -> None:
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+
+def load_json_safe(filepath: str, default_data):
+    if not os.path.exists(filepath):
+        return default_data
+    try:
+        with open(filepath, "r", encoding="utf-8") as f:
+            content = f.read().strip()
+        return json.loads(content) if content else default_data
+    except Exception as e:
+        print(f"[WARN] {filepath} 읽기 예외 -> 기본값 사용: {e}")
+        return default_data
+
+
+def save_json_safe(filepath: str, data) -> None:
+    ensure_parent_dir(filepath)
+    with open(filepath, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
 
 
 def safe_float(val) -> float | None:
     if val is None:
         return None
-    s = str(val).replace(",", "").replace("배", "").replace("%", "").replace("원", "").replace("억", "").strip()
-    if not s or s in ("-", "N/A", "nan"):
+    s = (
+        str(val)
+        .replace(",", "")
+        .replace("배", "")
+        .replace("%", "")
+        .replace("원", "")
+        .replace("억", "")
+        .strip()
+    )
+    if not s or s in ("-", "N/A", "nan", "None"):
         return None
     try:
         return float(s)
@@ -116,89 +207,93 @@ def safe_float(val) -> float | None:
         return None
 
 
-def load_alerted_set(today_str: str) -> set[str]:
-    if not os.path.exists(ALERT_STATE_PATH):
+def to_num(v) -> float:
+    val = safe_float(v)
+    return val if val is not None else 0.0
+
+
+def norm_acct_name(name) -> str:
+    return re.sub(r"\s+", "", str(name or "")).strip()
+
+
+def load_criteria() -> dict:
+    raw = load_json_safe(CRITERIA_PATH, {})
+    if not isinstance(raw, dict):
+        return DEFAULT_CRITERIA
+    merged = json.loads(json.dumps(DEFAULT_CRITERIA))
+    for k, v in raw.items():
+        if isinstance(v, dict) and isinstance(merged.get(k), dict):
+            merged[k].update(v)
+        else:
+            merged[k] = v
+    return merged
+
+
+def get_watchlist_codes_safe() -> set[str]:
+    try:
+        items = load_watchlist() or []
+    except Exception as e:
+        print(f"[WARN] load_watchlist 예외: {e}")
         return set()
-    try:
-        with open(ALERT_STATE_PATH, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        return set(data.get(today_str, []))
-    except Exception:
-        return set()
+    if isinstance(items, dict):
+        for k in ("watchlist", "items", "stocks"):
+            if isinstance(items.get(k), list):
+                items = items[k]
+                break
+        else:
+            items = []
+    codes = set()
+    for x in items:
+        if isinstance(x, dict):
+            raw = str(x.get("stock_code") or x.get("code") or "").strip()
+        else:
+            raw = str(x).strip()
+        if raw.isdigit():
+            codes.add(raw.zfill(6))
+    return codes
 
 
-def save_alerted_set(today_str: str, rcept_nos: set[str]) -> None:
-    os.makedirs(os.path.dirname(ALERT_STATE_PATH), exist_ok=True)
-    with open(ALERT_STATE_PATH, "w", encoding="utf-8") as f:
-        json.dump({today_str: sorted(rcept_nos)}, f, ensure_ascii=False, indent=2)
+# ---------------------------------------------------------------------------
+# 중복 알림 상태 (최근 7일 키 보존)
+# ---------------------------------------------------------------------------
+def load_alerted_state() -> dict[str, list[str]]:
+    data = load_json_safe(ALERT_STATE_PATH, {})
+    return data if isinstance(data, dict) else {}
 
 
-def fetch_kr_metrics(stock_code: str) -> dict:
-    out = {"price": None, "chg_pct": None, "per": None, "pbr": None, "div_yield": None, "roe": None}
-    try:
-        r1 = SESSION.get(f"{NAVER_M_BASE}/{stock_code}/basic", timeout=8).json()
-        out["price"] = safe_float(r1.get("closePrice"))
-        out["chg_pct"] = safe_float(r1.get("fluctuationsRatio"))
-    except Exception:
-        pass
-    try:
-        r2 = SESSION.get(f"{NAVER_M_BASE}/{stock_code}/integration", timeout=8).json()
-        for item in (r2.get("totalInfos") or []):
-            k = item.get("code", "")
-            v = safe_float(item.get("value"))
-            if k == "per":
-                out["per"] = v
-            elif k == "pbr":
-                out["pbr"] = v
-            elif k == "dividendYieldRatio":
-                out["div_yield"] = v
-            elif k == "roe":
-                out["roe"] = v
-    except Exception:
-        pass
-    return out
+def get_recent_alerted_set(state: dict[str, list[str]]) -> set[str]:
+    seen = set()
+    for vals in state.values():
+        if isinstance(vals, list):
+            seen.update(str(v).strip() for v in vals if v)
+    return seen
 
 
-def score_30pt(metrics: dict, signal_category: str) -> dict:
-    """가치(10) + 배당(10) + 성장(10) = 총점 30점 만점 간이 정량 채점"""
-    if signal_category == "BEARISH":
-        return {"value_pts": 0.0, "div_pts": 0.0, "growth_pts": 0.0, "total_score": 0.0}
-
-    pbr = metrics.get("pbr")
-    per = metrics.get("per")
-    dy = metrics.get("div_yield")
-    roe = metrics.get("roe")
-    chg = metrics.get("chg_pct")
-
-    # 1) 가치 10점 (PBR 5 + PER 5)
-    pbr_pts = 0.0
-    if pbr is not None and pbr > 0:
-        pbr_pts = 5.0 if pbr <= 0.4 else (4.0 if pbr <= 0.7 else (3.0 if pbr <= 1.0 else (1.5 if pbr <= 1.5 else 0.5)))
-    per_pts = 0.0
-    if per is not None and per > 0:
-        per_pts = 5.0 if per <= 7.0 else (4.0 if per <= 10.0 else (3.0 if per <= 15.0 else (1.5 if per <= 22.0 else 0.5)))
-    val_pts = round(pbr_pts + per_pts, 1)
-
-    # 2) 배당 10점
-    div_pts = round(min(10.0, max(0.0, (dy or 0.0) * 1.8)), 1) if (dy is not None and dy > 0) else 0.0
-
-    # 3) 성장 10점 (ROE 7 + 당일 추세 3)
-    roe_pts = round(min(7.0, max(0.0, (roe or 0.0) * 0.45)), 1) if (roe is not None and roe > 0) else 0.0
-    mom_pts = 3.0 if (chg is not None and chg > 2.0) else (2.0 if (chg is not None and chg >= 0) else 0.5)
-    gro_pts = round(min(10.0, roe_pts + mom_pts), 1)
-
-    total = round(min(30.0, val_pts + div_pts + gro_pts), 1)
-    return {"value_pts": val_pts, "div_pts": div_pts, "growth_pts": gro_pts, "total_score": total}
+def save_alerted_state(state: dict[str, list[str]], today_str: str, new_rcept_nos: set[str], now_kst: datetime) -> None:
+    cutoff = (now_kst - timedelta(days=ALERT_KEEP_DAYS)).strftime("%Y%m%d")
+    pruned: dict[str, list[str]] = {}
+    for k, vals in state.items():
+        if k >= cutoff and isinstance(vals, list):
+            pruned[k] = sorted(set(str(v).strip() for v in vals if v))
+    existing_today = set(pruned.get(today_str, []))
+    pruned[today_str] = sorted(existing_today | {str(v).strip() for v in new_rcept_nos if v})
+    save_json_safe(ALERT_STATE_PATH, pruned)
 
 
-def fetch_dart_list(bgn_de: str, end_de: str, max_pages: int = 8) -> list[dict]:
+# ---------------------------------------------------------------------------
+# OpenDART 전체 공시 수집 (단일 패스로 시그널 & 3-Track 공용)
+# ---------------------------------------------------------------------------
+def fetch_dart_list(bgn_de: str, end_de: str, max_pages: int = 40) -> tuple[list[dict], bool]:
     if not DART_API_KEY:
         print("[WARN] DART_API_KEY 미설정")
-        return []
-    rows = []
+        return [], False
+    rows: list[dict] = []
+    quota_hit = False
+    session = get_session()
+
     for page in range(1, max_pages + 1):
         try:
-            res = SESSION.get(
+            resp = session.get(
                 f"{DART_API_BASE}/list.json",
                 params={
                     "crtfc_key": DART_API_KEY,
@@ -208,34 +303,131 @@ def fetch_dart_list(bgn_de: str, end_de: str, max_pages: int = 8) -> list[dict]:
                     "page_count": 100,
                 },
                 timeout=15,
-            ).json()
-            if res.get("status") != "000":
-                break
-            items = res.get("list") or []
-            if not items:
-                break
-            rows.extend(items)
-            if len(items) < 100:
-                break
-        except Exception:
+            )
+            resp.raise_for_status()
+            res = resp.json()
+        except Exception as e:
+            print(f"[WARN] OpenDART list.json page={page} 예외: {e}")
             break
-    return rows
+
+        status = res.get("status")
+        if status == "013":
+            break
+        if status == "020":
+            print(f"[ERROR] OpenDART 일일 호출 한도 초과(020) - page={page}에서 중단")
+            quota_hit = True
+            break
+        if status != "000":
+            print(f"[WARN] OpenDART list.json status={status} msg={res.get('message')}")
+            break
+
+        items = res.get("list") or []
+        if not items:
+            break
+        rows.extend(items)
+
+        total_page = int(res.get("total_page") or 0)
+        if (total_page and page >= total_page) or len(items) < 100:
+            break
+        if page == max_pages:
+            print(f"[WARN] fetch_dart_list max_pages({max_pages}) 도달 (total_page={total_page})")
+        time.sleep(0.08)
+
+    return rows, quota_hit
 
 
-def match_disclosures(disclosures: list[dict], today_str: str, watchlist_codes: set[str], realtime: bool) -> tuple[list[dict], set[str]]:
-    already_alerted = load_alerted_set(today_str) if realtime else set()
-    updated_alerted = set(already_alerted)
+# ---------------------------------------------------------------------------
+# Engine 1: P-01 ~ P-08 시그널 스캔 & 네이버 정량 30점 채점
+# ---------------------------------------------------------------------------
+def fetch_kr_metrics(stock_code: str) -> dict:
+    session = get_session()
+    out = {"price": None, "chg_pct": None, "per": None, "pbr": None, "div_yield": None, "roe": None}
+    try:
+        r1 = session.get(f"{NAVER_M_BASE}/{stock_code}/basic", timeout=8)
+        if r1.status_code == 200:
+            d1 = r1.json()
+            out["price"] = safe_float(d1.get("closePrice"))
+            out["chg_pct"] = safe_float(d1.get("fluctuationsRatio"))
+    except Exception:
+        pass
+    try:
+        r2 = session.get(f"{NAVER_M_BASE}/{stock_code}/integration", timeout=8)
+        if r2.status_code == 200:
+            d2 = r2.json()
+            for item in (d2.get("totalInfos") or []):
+                k = item.get("code", "")
+                v = safe_float(item.get("value"))
+                if k == "per":
+                    out["per"] = v
+                elif k == "pbr":
+                    out["pbr"] = v
+                elif k == "dividendYieldRatio":
+                    out["div_yield"] = v
+                elif k == "roe":
+                    out["roe"] = v
+    except Exception:
+        pass
+    return out
+
+
+def score_30pt(metrics: dict, signal_category: str) -> dict:
+    if signal_category == "BEARISH":
+        return {"value_pts": 0.0, "div_pts": 0.0, "growth_pts": 0.0, "total_score": 0.0}
+
+    pbr = metrics.get("pbr")
+    per = metrics.get("per")
+    dy = metrics.get("div_yield")
+    roe = metrics.get("roe")
+    chg = metrics.get("chg_pct")
+
+    pbr_pts = 0.0
+    if pbr is not None and pbr > 0:
+        pbr_pts = 5.0 if pbr <= 0.4 else (4.0 if pbr <= 0.7 else (3.0 if pbr <= 1.0 else (1.5 if pbr <= 1.5 else 0.5)))
+    per_pts = 0.0
+    if per is not None and per > 0:
+        per_pts = 5.0 if per <= 7.0 else (4.0 if per <= 10.0 else (3.0 if per <= 15.0 else (1.5 if per <= 22.0 else 0.5)))
+    val_pts = round(pbr_pts + per_pts, 1)
+
+    div_pts = round(min(10.0, max(0.0, dy * 1.8)), 1) if (dy is not None and dy > 0) else 0.0
+
+    roe_pts = round(min(7.0, max(0.0, roe * 0.45)), 1) if (roe is not None and roe > 0) else 0.0
+    mom_pts = 3.0 if (chg is not None and chg > 2.0) else (2.0 if (chg is not None and chg >= 0) else 0.5)
+    gro_pts = round(min(10.0, roe_pts + mom_pts), 1)
+
+    total = round(min(30.0, val_pts + div_pts + gro_pts), 1)
+    return {"value_pts": val_pts, "div_pts": div_pts, "growth_pts": gro_pts, "total_score": total}
+
+
+def match_disclosures(
+    disclosures: list[dict],
+    signal_bgn_de: str,
+    already_alerted: set[str],
+    watchlist_codes: set[str],
+    criteria: dict,
+    realtime: bool,
+) -> tuple[list[dict], set[str]]:
+    tc_cfg = criteria.get("track_c_pef_driven", {})
+    exclude_simple = tc_cfg.get("exclude_simple_filing", True)
+    exclude_funds = tc_cfg.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"])
+
+    updated_alerted: set[str] = set()
     dedup_map: dict[tuple[str, str], dict] = {}
 
     for d in disclosures:
+        rdt = str(d.get("rcept_dt") or "").strip()
+        if rdt and rdt < signal_bgn_de:
+            continue
+
         rno = str(d.get("rcept_no") or "").strip()
-        sc = str(d.get("stock_code") or "").strip().zfill(6)
+        raw_sc = str(d.get("stock_code") or "").strip()
         cname = str(d.get("corp_name") or "").strip()
         rnm = str(d.get("report_nm") or "").strip()
-        rdt = str(d.get("rcept_dt") or "").strip()
+        flr_nm = str(d.get("flr_nm") or "").strip()
 
-        if len(sc) != 6 or sc == "000000" or "스팩" in cname or not rno:
+        if not raw_sc.isdigit() or len(raw_sc) != 6 or raw_sc == "000000" or "스팩" in cname or not rno:
             continue
+        sc = raw_sc.zfill(6)
+
         if realtime and rno in already_alerted:
             continue
 
@@ -247,19 +439,25 @@ def match_disclosures(disclosures: list[dict], today_str: str, watchlist_codes: 
         if not matched_pat:
             continue
 
+        # P-05 대량보유 노이즈 필터 (약식·공모자산운용사 제외)
+        if matched_pat["code"] == "P-05" and "대량보유" in rnm:
+            if exclude_simple and "약식" in rnm:
+                continue
+            if any(ex in flr_nm for ex in exclude_funds):
+                continue
+
         is_holding = sc in watchlist_codes
-        # 하락/경보 공시는 watchlist 등록 종목만 포착
         if matched_pat["category"] == "BEARISH" and not is_holding:
             continue
 
         key = (sc, matched_pat["code"])
-        # 동일 종목·패턴 중복 시 최신 접수번호(rcept_no) 우선 유지
         prev = dedup_map.get(key)
         if prev is None or rno > prev["rcept_no"]:
             dedup_map[key] = {
                 "stock_code": sc,
                 "corp_name": cname,
                 "report_nm": rnm,
+                "flr_nm": flr_nm,
                 "rcept_dt": rdt,
                 "rcept_no": rno,
                 "pattern_code": matched_pat["code"],
@@ -287,11 +485,394 @@ def enrich_and_score(hits: list[dict]) -> list[dict]:
     with ThreadPoolExecutor(max_workers=8) as ex:
         enriched = list(ex.map(_worker, hits))
 
-    enriched.sort(key=lambda x: (x["category"] != "BEARISH", x["total_score"]), reverse=True)
+    # BEARISH 경보를 최상단에 고정, 이후 BULLISH -> CONTEXT 순, 점수 내림차순
+    cat_rank = {"BEARISH": 2, "BULLISH": 1, "CONTEXT": 0}
+    enriched.sort(key=lambda x: (cat_rank.get(x["category"], 0), x["total_score"]), reverse=True)
     return enriched
 
 
-def build_html_report(rows: list[dict], mode_label: str, today_dash: str, wl_stats: dict) -> str:
+# ---------------------------------------------------------------------------
+# Engine 2: 3-Track 정량 지배구조 스캔 (scheduled 전용 + 캐싱)
+# ---------------------------------------------------------------------------
+def build_period_candidates(now_kst: datetime) -> list[tuple[int, str]]:
+    y = now_kst.year
+    return [
+        (y, "11014"),
+        (y, "11012"),
+        (y, "11013"),
+        (y - 1, "11011"),
+        (y - 1, "11014"),
+    ]
+
+
+def classify_urgent_action(report_nm: str, flr_nm: str) -> tuple[str, str]:
+    if "공개매수" in report_nm:
+        return "긴급 투자검토", f"{report_nm} (공개매수자: {flr_nm})"
+    if "포괄적교환" in report_nm or "합병" in report_nm:
+        return "조건 정밀검토", f"{report_nm} (제출: {flr_nm})"
+    if "상장폐지" in report_nm or "불성실공시" in report_nm or "매매거래정지" in report_nm:
+        if "자진" in report_nm:
+            return "긴급 투자검토", f"{report_nm} (자진상폐 트랙)"
+        return "철회·주의", f"{report_nm} (시장조치·부실리스크: {flr_nm})"
+    if "기업가치제고" in report_nm:
+        return "보류·검증", f"{report_nm} (소각·배당 구체성 확인)"
+    return "공시 확인필요", f"{report_nm} ({flr_nm})"
+
+
+def get_major_shareholder_pct(dart_client, code: str, periods: list[tuple[int, str]]) -> tuple[float, str]:
+    for yr, r_code in periods:
+        try:
+            hyslr = dart_client.report(code, "최대주주", yr, reprt_code=r_code)
+        except Exception as e:
+            if "020" in str(e):
+                raise
+            continue
+        if hyslr is None or not isinstance(hyslr, pd.DataFrame) or hyslr.empty:
+            continue
+        if "trmend_posesn_stock_qota_rt" not in hyslr.columns:
+            continue
+
+        df = hyslr.copy()
+        if "stock_knd" in df.columns:
+            common_df = df[df["stock_knd"].astype(str).str.contains("보통", na=False)]
+            if not common_df.empty:
+                df = common_df
+
+        for col in ("nm", "relate", "stock_knd"):
+            if col in df.columns:
+                tot = df[df[col].astype(str).str.strip().isin(["계", "합계", "총계"])]
+                if not tot.empty:
+                    vals = [to_num(x) for x in tot["trmend_posesn_stock_qota_rt"]]
+                    val = max(vals) if vals else 0.0
+                    if 0 < val <= 100.0:
+                        return round(val, 2), f"{yr}_{r_code}"
+
+        if "nm" in df.columns:
+            indiv = df[~df["nm"].astype(str).str.contains("계|합계|총계", na=False)]
+        else:
+            indiv = df
+        val_sum = round(sum(to_num(x) for x in indiv["trmend_posesn_stock_qota_rt"]), 2)
+        if 0 < val_sum <= 100.0:
+            return val_sum, f"{yr}_{r_code}"
+    return 0.0, ""
+
+
+def extract_bs_metrics(dart_client, code: str, periods: list[tuple[int, str]]) -> tuple[float, float, str]:
+    """BS 시트 기준 부채비율(%) 및 순현금(억) 중복 없는 정밀 추출"""
+    debt_exact = {
+        "단기차입금", "유동성장기차입금", "유동성장기부채",
+        "유동성사채", "유동성전환사채", "유동성신주인수권부사채",
+        "장기차입금", "사채", "전환사채", "신주인수권부사채", "교환사채",
+    }
+    debt_exclude = (
+        "할인발행차금", "할증발행차금", "전환권조정", "신주인수권조정",
+        "현재가치할인", "이자", "리스", "상환", "증가", "감소", "합계", "총계",
+    )
+
+    for yr, r_code in periods:
+        for div in ("CFS", "OFS"):
+            try:
+                fs = dart_client.finstate_all(code, yr, reprt_code=r_code, fs_div=div)
+            except Exception as e:
+                if "020" in str(e):
+                    raise
+                continue
+            if fs is None or not isinstance(fs, pd.DataFrame) or fs.empty or "account_nm" not in fs.columns:
+                continue
+
+            bs = fs[fs["sj_div"] == "BS"].copy() if "sj_div" in fs.columns else fs.copy()
+            if bs.empty or "thstrm_amount" not in bs.columns:
+                continue
+            bs["_norm"] = bs["account_nm"].map(norm_acct_name)
+
+            # 동일 계정명 중복 방지를 위해 첫 유효값 보관
+            acct_map: dict[str, float] = {}
+            for _, row in bs.iterrows():
+                nm = row["_norm"]
+                amt = to_num(row["thstrm_amount"])
+                if nm and nm not in acct_map:
+                    acct_map[nm] = amt
+
+            total_debt = acct_map.get("부채총계", 0.0)
+            equity = (
+                acct_map.get("지배기업의소유주에게귀속되는자본")
+                or acct_map.get("지배기업소유주지분")
+                or acct_map.get("자본총계", 0.0)
+            )
+            if equity <= 0:
+                continue
+
+            # 현금및현금성자산 + 단기금융상품/자산(둘 다 있으면 단기금융상품 우선)
+            cash = acct_map.get("현금및현금성자산", 0.0)
+            st_fin = acct_map.get("단기금융상품", 0.0)
+            if st_fin == 0.0:
+                st_fin = acct_map.get("단기금융자산", 0.0)
+            total_cash = cash + st_fin
+
+            # 유동성장기부채 vs 유동성장기차입금/유동성사채 중복 합산 방지
+            has_curr_lt_detail = any(k in acct_map for k in ("유동성장기차입금", "유동성사채"))
+            interest_debt = 0.0
+            for nm, amt in acct_map.items():
+                if any(ex in nm for ex in debt_exclude):
+                    continue
+                if nm == "유동성장기부채" and has_curr_lt_detail:
+                    continue
+                if nm in debt_exact and amt > 0:
+                    interest_debt += amt
+
+            debt_ratio = round((total_debt / equity) * 100, 1)
+            net_cash_eok = round((total_cash - interest_debt) / 100_000_000, 0)
+            return debt_ratio, net_cash_eok, f"{yr}_{r_code}_{div}"
+
+    return 999.0, 0.0, ""
+
+
+def extract_fund_pct(dart_client, code: str, criteria: dict) -> tuple[float, list[str]]:
+    tc = criteria.get("track_c_pef_driven", {})
+    pef_kw = tc.get("pef_keywords", DEFAULT_CRITERIA["track_c_pef_driven"]["pef_keywords"])
+    excl = tc.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"])
+    fund_rt = 0.0
+    fund_names: list[str] = []
+    try:
+        m5 = dart_client.major_shareholders(code)
+    except Exception as e:
+        if "020" in str(e):
+            raise
+        return 0.0, []
+    if m5 is None or not isinstance(m5, pd.DataFrame) or m5.empty:
+        return 0.0, []
+    if "repror" not in m5.columns or "stkrt" not in m5.columns:
+        return 0.0, []
+
+    latest_m5 = m5.drop_duplicates(subset=["repror"], keep="last")
+    for _, r in latest_m5.iterrows():
+        fnm = str(r.get("repror", "")).strip()
+        rt = to_num(r.get("stkrt", 0))
+        if any(ex in fnm for ex in excl):
+            continue
+        if any(k in fnm for k in pef_kw) and rt >= 5.0:
+            fund_rt += rt
+            fund_names.append(f"{fnm}({rt:.1f}%)")
+    return round(fund_rt, 2), fund_names
+
+
+def decide_track(major_rt: float, fund_rt: float, debt_ratio: float, equity_ok: bool, criteria: dict) -> str | None:
+    ta = criteria.get("track_a_owner_delist", {})
+    tb = criteria.get("track_b_consortium", {})
+    tc = criteria.get("track_c_pef_driven", {})
+
+    if fund_rt >= tc.get("min_pef_share_pct", 10.0) and (major_rt < 25.0 or fund_rt >= 25.0):
+        return "Track C"
+    if (
+        tb.get("min_major_share_pct", 25.0) <= major_rt <= tb.get("max_major_share_pct", 49.5)
+        and fund_rt >= tb.get("min_external_fund_pct", 5.0)
+    ):
+        return "Track B"
+    if (
+        major_rt >= ta.get("min_major_share_pct", 45.0)
+        and debt_ratio <= ta.get("max_debt_ratio_pct", 85.0)
+        and equity_ok
+    ):
+        return "Track A"
+    return None
+
+
+def is_cache_fresh(entry: dict, today_dash: str) -> bool:
+    ev_at = entry.get("evaluated_at", "")
+    if not ev_at:
+        return False
+    try:
+        dt = datetime.strptime(ev_at, "%Y-%m-%d").date()
+        cur = datetime.strptime(today_dash, "%Y-%m-%d").date()
+        return (cur - dt).days < EVAL_CACHE_TTL_DAYS
+    except ValueError:
+        return False
+
+
+def run_three_track_scan(
+    disclosures: list[dict],
+    criteria: dict,
+    now_kst: datetime,
+    is_morning: bool,
+) -> dict:
+    results = {"urgent": [], "Track A": [], "Track B": [], "Track C": [], "evaluated_new": 0, "cache_hits": 0}
+    if not DART_API_KEY or OpenDartReader is None:
+        print("[WARN] OpenDartReader 또는 DART_API_KEY 미사용 -> 3-Track 정량 평가 생략")
+        return results
+
+    dart_client = OpenDartReader(DART_API_KEY)
+    eval_cache = load_json_safe(CORP_EVAL_CACHE_PATH, {})
+    if not isinstance(eval_cache, dict):
+        eval_cache = {}
+
+    today_dash = now_kst.strftime("%Y-%m-%d")
+    periods = build_period_candidates(now_kst)
+    tc = criteria.get("track_c_pef_driven", {})
+    pef_kw = tc.get("pef_keywords", DEFAULT_CRITERIA["track_c_pef_driven"]["pef_keywords"])
+    excl_funds = tc.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"])
+    excl_simple = tc.get("exclude_simple_filing", True)
+    max_new_eval = MORNING_MAX_NEW_EVAL if is_morning else int(criteria.get("max_corps_to_evaluate", 80))
+
+    seen_urgent = set()
+    seen_track_corp = {"Track A": set(), "Track B": set(), "Track C": set()}
+    quota_hit = False
+
+    for d in disclosures:
+        raw_sc = str(d.get("stock_code") or "").strip()
+        if not raw_sc.isdigit() or len(raw_sc) != 6 or raw_sc == "000000":
+            continue
+        code = raw_sc.zfill(6)
+        cname = str(d.get("corp_name") or "").strip()
+        rnm = str(d.get("report_nm") or "").strip()
+        flr_nm = str(d.get("flr_nm") or "-").strip()
+        rcp = str(d.get("rcept_no") or "").strip()
+        rdt = str(d.get("rcept_dt") or "").strip()
+        if not rcp or "스팩" in cname:
+            continue
+
+        # [긴급] 시장 전체 공개매수·상장폐지·포괄적교환·밸류업
+        if any(k in rnm for k in ("공개매수", "상장폐지", "포괄적교환", "기업가치제고")) and rcp not in seen_urgent:
+            seen_urgent.add(rcp)
+            badge, desc = classify_urgent_action(rnm, flr_nm)
+            results["urgent"].append({
+                "stock_code": code,
+                "corp_name": cname,
+                "badge": badge,
+                "desc": desc,
+                "rcept_dt": rdt,
+                "rcept_no": rcp,
+            })
+
+        # [Track A/B/C] 트리거 공시 선별
+        if not any(k in rnm for k in ("대량보유", "자기주식", "소유상황", "기업가치제고")):
+            continue
+        if excl_simple and ("대량보유" in rnm) and ("약식" in rnm):
+            continue
+        if ("대량보유" in rnm) and any(ex in flr_nm for ex in excl_funds):
+            continue
+
+        # 캐시 조회 (5% 대량보유 신규 공시 시 지분율만 재평가)
+        cached = eval_cache.get(code)
+        has_fresh_cache = isinstance(cached, dict) and is_cache_fresh(cached, today_dash)
+        force_m5_refresh = "대량보유" in rnm
+
+        metric = None
+        if has_fresh_cache and not force_m5_refresh:
+            metric = cached
+            results["cache_hits"] += 1
+        elif not quota_hit and (results["evaluated_new"] < max_new_eval or has_fresh_cache):
+            try:
+                if has_fresh_cache:
+                    major_rt = to_num(cached.get("major_rt"))
+                    debt_ratio = to_num(cached.get("debt_ratio", 999.0))
+                    net_cash_eok = to_num(cached.get("net_cash_eok", 0.0))
+                    equity_ok = bool(cached.get("equity_ok", False))
+                    fs_tag = cached.get("fs_tag", "")
+                else:
+                    major_rt, _ = get_major_shareholder_pct(dart_client, code, periods)
+                    debt_ratio, net_cash_eok, fs_tag = extract_bs_metrics(dart_client, code, periods)
+                    equity_ok = bool(fs_tag)
+                fund_rt, fund_names = extract_fund_pct(dart_client, code, criteria)
+
+                metric = {
+                    "evaluated_at": today_dash,
+                    "major_rt": major_rt,
+                    "fund_rt": fund_rt,
+                    "fund_names": fund_names,
+                    "debt_ratio": debt_ratio,
+                    "net_cash_eok": net_cash_eok,
+                    "equity_ok": equity_ok,
+                    "fs_tag": fs_tag,
+                }
+                eval_cache[code] = metric
+                if not has_fresh_cache:
+                    results["evaluated_new"] += 1
+                time.sleep(0.15)
+            except Exception as e:
+                if "020" in str(e):
+                    print("[ERROR] OpenDART 020 한도 초과로 3-Track 추가 평가 중단")
+                    quota_hit = True
+                else:
+                    print(f"[WARN] 3-Track 평가 예외({code}): {e}")
+                continue
+        else:
+            continue
+
+        matched_track = decide_track(
+            to_num(metric.get("major_rt")),
+            to_num(metric.get("fund_rt")),
+            to_num(metric.get("debt_ratio", 999.0)),
+            bool(metric.get("equity_ok", False)),
+            criteria,
+        )
+        is_pef_general = ("대량보유" in rnm) and ("일반" in rnm) and any(k in flr_nm for k in pef_kw)
+        if not matched_track and is_pef_general:
+            matched_track = "Track C"
+
+        if matched_track and code not in seen_track_corp[matched_track]:
+            seen_track_corp[matched_track].add(code)
+            fnames = metric.get("fund_names") or []
+            summary = (
+                f"최대주주 {to_num(metric.get('major_rt')):.1f}% · "
+                f"PEF/펀드 {to_num(metric.get('fund_rt')):.1f}% · "
+                f"부채비율 {to_num(metric.get('debt_ratio', 999.0)):.1f}% · "
+                f"순현금 {int(to_num(metric.get('net_cash_eok'))):,}억"
+            )
+            if fnames:
+                summary += f" [{', '.join(fnames)}]"
+            results[matched_track].append({
+                "stock_code": code,
+                "corp_name": cname,
+                "report_nm": rnm,
+                "summary": summary,
+                "rcept_dt": rdt,
+                "rcept_no": rcp,
+            })
+
+    save_json_safe(CORP_EVAL_CACHE_PATH, eval_cache)
+    return results
+
+
+# ---------------------------------------------------------------------------
+# HTML 리포트 & 메일 발송
+# ---------------------------------------------------------------------------
+def build_track_section_html(title: str, bg_color: str, rows: list[dict], is_urgent: bool = False) -> str:
+    if not rows:
+        return (
+            f"<h3 style='margin:20px 0 6px;padding:6px 10px;background:{bg_color};color:#fff;"
+            f"border-radius:4px;font-size:14px'>{title} (0건)</h3>"
+            f"<p style='font-size:12px;color:#666;margin:4px 0 12px'>금회 신규 포착 종목이 없습니다.</p>"
+        )
+    trs = []
+    for r in rows:
+        text_col = r["desc"] if is_urgent else f"{r['report_nm']} | {r['summary']}"
+        tag_col = r["badge"] if is_urgent else "기준점 통과"
+        trs.append(
+            f"<tr>"
+            f"<td style='white-space:nowrap'><a href='{NAVER_ITEM_URL}{r['stock_code']}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{r['corp_name']}({r['stock_code']})</a></td>"
+            f"<td style='white-space:nowrap;font-weight:bold'>{tag_col}</td>"
+            f"<td><a href='{DART_VIEW_BASE}{r['rcept_no']}' style='color:#111827'>{text_col}</a></td>"
+            f"<td style='text-align:center;white-space:nowrap'>{r['rcept_dt']}</td>"
+            f"</tr>"
+        )
+    return (
+        f"<h3 style='margin:20px 0 6px;padding:6px 10px;background:{bg_color};color:#fff;"
+        f"border-radius:4px;font-size:14px'>{title} ({len(rows)}건)</h3>"
+        f"<table border='1' cellspacing='0' cellpadding='6' style='border-collapse:collapse;font-size:12px;width:100%'>"
+        f"<tr style='background:#f3f4f6'><th>종목</th><th>판단</th><th>공시 및 정량 지표</th><th>접수일</th></tr>"
+        + "\n".join(trs)
+        + "</table>"
+    )
+
+
+def build_html_report(
+    rows: list[dict],
+    three_track: dict | None,
+    mode_label: str,
+    today_dash: str,
+    window_note: str,
+    wl_stats: dict,
+) -> str:
     colors = {"BULLISH": "#15803d", "CONTEXT": "#7e22ce", "BEARISH": "#dc2626"}
     trs = []
     for r in rows:
@@ -300,7 +881,7 @@ def build_html_report(rows: list[dict], mode_label: str, today_dash: str, wl_sta
         pbr_str = f"{r['pbr']:.2f}" if r.get("pbr") is not None else "-"
         per_str = f"{r['per']:.1f}" if r.get("per") is not None else "-"
         dy_str = f"{r['div_yield']:.2f}%" if r.get("div_yield") is not None else "-"
-        hold_badge = " [WL]" if r.get("is_holding") else ""
+        hold_badge = " <b>[WL]</b>" if r.get("is_holding") else ""
         trs.append(
             f"<tr>"
             f"<td><a href='{NAVER_ITEM_URL}{r['stock_code']}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{r['corp_name']}({r['stock_code']})</a>{hold_badge}</td>"
@@ -309,19 +890,41 @@ def build_html_report(rows: list[dict], mode_label: str, today_dash: str, wl_sta
             f"<td style='color:#1d4ed8;font-weight:bold;text-align:right'>{r['total_score']:.1f} / 30</td>"
             f"<td style='text-align:right'>{price_str}</td>"
             f"<td style='text-align:center'>{pbr_str} / {per_str} / {dy_str}</td>"
+            f"<td style='text-align:center'>{r.get('rcept_dt', '-')}</td>"
             f"<td><a href='{DART_VIEW_BASE}{r['rcept_no']}' style='color:#111827'>{r['report_nm']}</a></td>"
             f"</tr>"
         )
-    table_body = "\n".join(trs) if trs else "<tr><td colspan='7'>포착된 공시가 없습니다.</td></tr>"
+    sig_table = "\n".join(trs) if trs else "<tr><td colspan='8'>포착된 시그널 공시가 없습니다.</td></tr>"
+
+    track_html = ""
+    if three_track is not None:
+        track_html = (
+            f"<p style='font-size:12px;color:#4b5563;margin-top:16px'>"
+            f"3-Track 재무 평가: 신규 <b>{three_track.get('evaluated_new', 0)}</b>종목 · 캐시 적중 <b>{three_track.get('cache_hits', 0)}</b>종목"
+            f"</p>"
+            + build_track_section_html("[긴급] 시장 전체 공개매수·상장폐지·포괄적교환·밸류업", "#d93025", three_track.get("urgent", []), is_urgent=True)
+            + build_track_section_html("Track A: 오너 단독 상폐형", "#1a73e8", three_track.get("Track A", []))
+            + build_track_section_html("Track B: 컨소시엄 후보형", "#00897b", three_track.get("Track B", []))
+            + build_track_section_html("Track C: PEF 주도형", "#5e35b1", three_track.get("Track C", []))
+        )
+
     return f"""
-    <html><body style="font-family:Arial,sans-serif;color:#111827">
-      <h2 style="color:#1d4ed8">[DART 3-Track 스캐너] {today_dash} ({mode_label})</h2>
-      <p>포착 <b>{len(rows)}건</b> | Watchlist 갱신: 총 <b>{wl_stats['total']}</b>종목 (신규 {wl_stats['added']}, 갱신 {wl_stats['updated']}, 만료 {wl_stats['expired']}, 상한제외 {wl_stats['trimmed']})</p>
-      <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-size:13px;width:100%">
+    <html><body style="font-family:'Malgun Gothic',Arial,sans-serif;color:#111827;max-width:1040px">
+      <h2 style="color:#0f2747;border-bottom:2px solid #0f2747;padding-bottom:6px">[DART 3-Track 스캐너] {today_dash} ({mode_label})</h2>
+      <p style="font-size:13px">{window_note}</p>
+      <p style="font-size:13px">
+        시그널 포착 <b>{len(rows)}건</b> |
+        Watchlist(data/watchlist.json): 총 <b>{wl_stats.get('total', 0)}</b>종목
+        (신규 {wl_stats.get('added', 0)}, 갱신 {wl_stats.get('updated', 0)}, 만료 {wl_stats.get('expired', 0)},
+        상한제외 {wl_stats.get('trimmed', 0)}, 기준미달 {wl_stats.get('skipped', 0)})
+      </p>
+      {track_html}
+      <h3 style="margin:22px 0 6px;padding:6px 10px;background:#1e3a8a;color:#fff;border-radius:4px;font-size:14px">P-01~P-08 공시 시그널 스캔 ({len(rows)}건)</h3>
+      <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-size:12px;width:100%">
         <tr style="background:#f3f4f6">
-          <th>종목 (네이버금융)</th><th>패턴</th><th>시그널</th><th>총점</th><th>현재가</th><th>PBR / PER / 배당</th><th>공시 원문 (DART)</th>
+          <th>종목 (네이버금융)</th><th>패턴</th><th>시그널</th><th>총점</th><th>현재가</th><th>PBR / PER / 배당</th><th>접수일</th><th>공시 원문 (DART)</th>
         </tr>
-        {table_body}
+        {sig_table}
       </table>
     </body></html>
     """
@@ -332,7 +935,7 @@ def send_email(subject: str, html_body: str) -> None:
         print("[WARN] 메일 환경변수 미설정으로 발송 생략")
         return
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
+    msg["Subject"] = Header(subject, "utf-8")
     msg["From"] = NAVER_USER
     msg["To"] = TO_EMAIL
     msg.attach(MIMEText(html_body, "html", "utf-8"))
@@ -350,23 +953,44 @@ def main():
     now_kst = datetime.now(KST)
     today_str = now_kst.strftime("%Y%m%d")
     today_dash = now_kst.strftime("%Y-%m-%d")
-    bgn_str = today_str if args.mode == "realtime" else (now_kst - timedelta(days=2)).strftime("%Y%m%d")
+    is_realtime = args.mode == "realtime"
+    is_morning = now_kst.hour < 12
 
-    watchlist_items = load_watchlist()
-    watchlist_codes = {str(x.get("stock_code", "")).zfill(6) for x in watchlist_items}
+    criteria = load_criteria()
+    watchlist_codes = get_watchlist_codes_safe()
+    alert_state = load_alerted_state()
+    already_alerted = get_recent_alerted_set(alert_state)
 
-    raw_list = fetch_dart_list(bgn_str, today_str)
-    hits, updated_alerted = match_disclosures(
-        raw_list, today_str, watchlist_codes, realtime=(args.mode == "realtime")
+    if is_realtime:
+        fetch_bgn_str = today_str
+        signal_bgn_str = today_str
+    else:
+        track_days = int(criteria.get("daily_scan_days", 7))
+        fetch_bgn_str = (now_kst - timedelta(days=track_days)).strftime("%Y%m%d")
+        # 주말/연휴 포함 직전 2~3일치 시그널만 기본 스캔
+        sig_days = 3 if now_kst.weekday() == 0 else 2
+        signal_bgn_str = (now_kst - timedelta(days=sig_days)).strftime("%Y%m%d")
+
+    raw_list, quota_hit = fetch_dart_list(fetch_bgn_str, today_str, max_pages=40)
+    today_raw_cnt = sum(1 for d in raw_list if str(d.get("rcept_dt") or "") == today_str)
+    print(f"[INFO] OpenDART 조회({fetch_bgn_str}~{today_str}) 총 {len(raw_list)}건 | 당일 {today_raw_cnt}건 | quota_hit={quota_hit}")
+
+    hits, new_rcept_nos = match_disclosures(
+        raw_list,
+        signal_bgn_de=signal_bgn_str,
+        already_alerted=already_alerted,
+        watchlist_codes=watchlist_codes,
+        criteria=criteria,
+        realtime=is_realtime,
     )
 
-    if args.mode == "realtime" and not hits:
+    if is_realtime and not hits:
         print(f"[INFO] {today_dash} realtime 신규 포착 0건 -> 메일 미발송 종료")
         return
 
     all_scored_rows = enrich_and_score(hits)
 
-    # 15점 이상 상승 전망 종목을 data/watchlist.json에 자동 누적·상한(30) 관리
+    # Watchlist(data/watchlist.json) 자동 누적은 BULLISH(상승 전망)만 전달
     wl_candidates = [
         {
             "stock_code": row.get("stock_code"),
@@ -379,16 +1003,64 @@ def main():
             "note": row.get("note", ""),
         }
         for row in all_scored_rows
+        if row.get("category") == "BULLISH"
     ]
-    wl_stats = update_watchlist(wl_candidates)
+    wl_stats = update_watchlist(wl_candidates) or {}
     print(f"[Watchlist 자동 갱신] {wl_stats}")
 
-    if args.mode == "realtime":
-        save_alerted_set(today_str, updated_alerted)
+    three_track = None
+    if not is_realtime:
+        three_track = run_three_track_scan(raw_list, criteria, now_kst, is_morning=is_morning)
+        track_cnt = (
+            len(three_track.get("Track A", []))
+            + len(three_track.get("Track B", []))
+            + len(three_track.get("Track C", []))
+        )
+        save_json_safe(
+            LATEST_CANDIDATES_PATH,
+            {
+                "updated_at": now_kst.strftime("%Y-%m-%d %H:%M:%S"),
+                "mode": args.mode,
+                "session": "morning" if is_morning else "evening",
+                "scan_window": {"fetch_bgn": fetch_bgn_str, "signal_bgn": signal_bgn_str, "end": today_str},
+                "today_raw_count": today_raw_cnt,
+                "counts": {
+                    "signals": len(all_scored_rows),
+                    "urgent": len(three_track.get("urgent", [])),
+                    "track_a": len(three_track.get("Track A", [])),
+                    "track_b": len(three_track.get("Track B", [])),
+                    "track_c": len(three_track.get("Track C", [])),
+                    "track_total": track_cnt,
+                },
+                "signals": all_scored_rows,
+                "three_track": three_track,
+            },
+        )
 
-    mode_label = "실시간 수시" if args.mode == "realtime" else "정기 브리핑"
-    html = build_html_report(all_scored_rows, mode_label, today_dash, wl_stats)
-    subject = f"[DART 3-Track {mode_label}] {today_dash} 포착 {len(all_scored_rows)}건"
+    save_alerted_state(alert_state, today_str, new_rcept_nos, now_kst)
+
+    if is_realtime:
+        mode_label = "실시간 수시"
+        subject = f"[DART 3-Track 실시간 수시] {today_dash} 신규 {len(all_scored_rows)}건"
+        window_note = f"조회기간: <b>{today_str}</b> (당일 공시 {today_raw_cnt}건)"
+    else:
+        slot = "장전 08:30" if is_morning else "장후 19:30"
+        mode_label = f"{slot} 정기 브리핑"
+        track_cnt = (
+            len(three_track.get("Track A", []))
+            + len(three_track.get("Track B", []))
+            + len(three_track.get("Track C", []))
+        )
+        urgent_cnt = len(three_track.get("urgent", []))
+        subject = f"[DART 3-Track {slot}] {today_dash} 시그널 {len(all_scored_rows)}건 · 3-Track {track_cnt}건 · 긴급 {urgent_cnt}건"
+        holiday_tag = " (당일 공시 0건 · 휴장일 가능)" if today_raw_cnt == 0 else ""
+        window_note = (
+            f"시그널 조회: <b>{signal_bgn_str}~{today_str}</b> | "
+            f"3-Track 조회: <b>{fetch_bgn_str}~{today_str}</b> | "
+            f"당일 공시: <b>{today_raw_cnt}건</b>{holiday_tag}"
+        )
+
+    html = build_html_report(all_scored_rows, three_track, mode_label, today_dash, window_note, wl_stats)
     send_email(subject, html)
 
 
