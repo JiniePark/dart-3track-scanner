@@ -57,31 +57,46 @@ SLOT_CONFIG = {
 }
 
 DEFAULT_CRITERIA = {
-    "daily_scan_days": 7,
-    "max_corps_to_evaluate": 80,
-    "track_a_owner_delist": {
-        "min_major_share_pct": 45.0,
-        "max_debt_ratio_pct": 85.0,
+    "daily_scan_days": 5,
+    "max_corps_to_evaluate": 30,
+    "require_positive_net_cash": True,
+    "realtime_alert": {
+        "min_actionable_score_30": 15.0,
+        "exclude_spac_and_reit": True,
+        "alert_bearish_for_all_market": True,
     },
-    "track_b_consortium": {
-        "min_major_share_pct": 25.0,
-        "max_major_share_pct": 49.5,
-        "min_external_fund_pct": 5.0,
-    },
-    "track_c_pef_driven": {
-        "min_pef_share_pct": 10.0,
-        "exclude_simple_filing": True,
-        "pef_keywords": [
-            "사모", "PEF", "인베스트", "파트너스", "캐피탈",
-            "에쿼티", "유한회사", "유암코", "Fund", "펀드",
-        ],
-        "exclude_fund_names": [
-            "삼성자산운용", "미래에셋자산운용", "KB자산운용",
-            "한국투자신탁운용", "신한자산운용", "한화자산운용",
-            "NH-Amundi", "키움투자자산운용", "교보악사자산운용",
-        ],
+    "hard_pass_tracks": {
+        "track_a_owner_delist": {
+            "min_major_share_pct": 50.0,
+            "max_debt_ratio_pct": 70.0,
+            "min_net_cash_eok": 1.0,
+        },
+        "track_b_consortium": {
+            "min_major_share_pct": 27.0,
+            "max_major_share_pct": 48.5,
+            "min_external_fund_pct": 6.5,
+            "max_debt_ratio_pct": 75.0,
+            "min_net_cash_eok": 1.0,
+        },
+        "track_c_pef_driven": {
+            "min_pef_share_pct": 12.0,
+            "min_net_cash_eok": 1.0,
+            "exclude_simple_filing": True,
+            "exclude_financial_sectors": True,
+            "pef_keywords": [
+                "사모", "PEF", "인베스트", "파트너스", "캐피탈",
+                "에쿼티", "유한회사", "유암코", "Fund", "펀드",
+            ],
+            "exclude_fund_names": [
+                "삼성자산운용", "미래에셋자산운용", "KB자산운용",
+                "한국투자신탁운용", "신한자산운용", "한화자산운용",
+                "NH-Amundi", "키움투자자산운용", "교보악사자산운용",
+            ],
+        },
     },
 }
+
+NON_PEF_ENTITY_KEYWORDS = ("대부",)
 
 # 시그널 정규표현식 패턴 마스터 (ㆍ/· 및 공백 양쪽 허용)
 SIGNAL_PATTERNS = [
@@ -233,6 +248,26 @@ def esc(val) -> str:
     return html_lib.escape(str(val if val is not None else ""), quote=True)
 
 
+def deep_merge(base: dict, override: dict) -> dict:
+    merged = json.loads(json.dumps(base))
+    for k, v in override.items():
+        if isinstance(v, dict) and isinstance(merged.get(k), dict):
+            merged[k] = deep_merge(merged[k], v)
+        else:
+            merged[k] = v
+    return merged
+
+
+def get_track_cfg(criteria: dict, track_key: str) -> dict:
+    """criteria.json의 hard_pass_tracks.<track_key> 또는 구버전 최상위 키 호환 조회."""
+    hp = criteria.get("hard_pass_tracks", {})
+    if isinstance(hp, dict) and isinstance(hp.get(track_key), dict):
+        return hp[track_key]
+    if isinstance(criteria.get(track_key), dict):
+        return criteria[track_key]
+    return DEFAULT_CRITERIA["hard_pass_tracks"].get(track_key, {})
+
+
 def safe_float(val) -> float | None:
     if val is None:
         return None
@@ -278,13 +313,22 @@ def load_criteria() -> dict:
     raw = load_json_safe(CRITERIA_PATH, {})
     if not isinstance(raw, dict):
         return DEFAULT_CRITERIA
-    merged = json.loads(json.dumps(DEFAULT_CRITERIA))
-    for k, v in raw.items():
-        if isinstance(v, dict) and isinstance(merged.get(k), dict):
-            merged[k].update(v)
-        else:
-            merged[k] = v
-    return merged
+    return deep_merge(DEFAULT_CRITERIA, raw)
+
+
+def is_excluded_corp_name(cname: str, criteria: dict) -> bool:
+    rt_cfg = criteria.get("realtime_alert", {})
+    if rt_cfg.get("exclude_spac_and_reit", True):
+        return ("스팩" in cname) or ("리츠" in cname)
+    return "스팩" in cname
+
+
+def is_excluded_fund_name(fnm: str, excl_funds: tuple[str, ...]) -> bool:
+    if any(ex in fnm for ex in excl_funds):
+        return True
+    if any(kw in fnm for kw in NON_PEF_ENTITY_KEYWORDS):
+        return True
+    return False
 
 
 def get_watchlist_codes_safe() -> set[str]:
@@ -468,9 +512,10 @@ def match_disclosures(
     criteria: dict,
     realtime: bool,
 ) -> tuple[list[dict], set[str]]:
-    tc_cfg = criteria.get("track_c_pef_driven", {})
+    tc_cfg = get_track_cfg(criteria, "track_c_pef_driven")
     exclude_simple = tc_cfg.get("exclude_simple_filing", True)
-    exclude_funds = tuple(tc_cfg.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"]))
+    exclude_funds = tuple(tc_cfg.get("exclude_fund_names", DEFAULT_CRITERIA["hard_pass_tracks"]["track_c_pef_driven"]["exclude_fund_names"]))
+    alert_bearish_all = bool(criteria.get("realtime_alert", {}).get("alert_bearish_for_all_market", False))
 
     updated_alerted: set[str] = set()
     dedup_map: dict[tuple[str, str], dict] = {}
@@ -483,10 +528,10 @@ def match_disclosures(
         rno = str(d.get("rcept_no") or "").strip()
         raw_sc = str(d.get("stock_code") or "").strip()
         cname = str(d.get("corp_name") or "").strip()
-        rnm = str(d.get("report_nm") or "").strip()
+        rnm = re.sub(r"\s+", " ", str(d.get("report_nm") or "")).strip()
         flr_nm = str(d.get("flr_nm") or "").strip()
 
-        if not raw_sc.isdigit() or len(raw_sc) != 6 or raw_sc == "000000" or "스팩" in cname or not rno:
+        if not raw_sc.isdigit() or len(raw_sc) != 6 or raw_sc == "000000" or is_excluded_corp_name(cname, criteria) or not rno:
             continue
         sc = raw_sc.zfill(6)
 
@@ -504,11 +549,11 @@ def match_disclosures(
         if matched_pat["code"] == "P-05" and "대량보유" in rnm:
             if exclude_simple and "약식" in rnm:
                 continue
-            if any(ex in flr_nm for ex in exclude_funds):
+            if is_excluded_fund_name(flr_nm, exclude_funds):
                 continue
 
         is_holding = sc in watchlist_codes
-        if matched_pat["category"] == "BEARISH" and not is_holding:
+        if matched_pat["category"] == "BEARISH" and not is_holding and not (realtime and alert_bearish_all):
             continue
 
         key = (sc, matched_pat["code"])
@@ -555,35 +600,33 @@ def enrich_and_score(hits: list[dict]) -> list[dict]:
 # Engine 2: 3-Track 정량 지배구조 스캔 (scheduled 전용 + 캐싱)
 # ---------------------------------------------------------------------------
 def build_period_candidates(now_kst: datetime) -> list[tuple[int, str]]:
-    """현재 월 기준으로 제출 가능성이 높은 정기보고서 후보만 우선 반환해 불필요한 API 호출을 줄임."""
+    """현재 월 기준으로 제출 가능성이 높은 정기보고서 후보만 우선 반환."""
     y = now_kst.year
     m = now_kst.month
-    candidates: list[tuple[int, str]] = []
     if m >= 11:
-        candidates.extend([(y, "11014"), (y, "11012"), (y, "11013"), (y - 1, "11011")])
-    elif m >= 8:
-        candidates.extend([(y, "11012"), (y, "11013"), (y - 1, "11011"), (y - 1, "11014")])
-    elif m >= 5:
-        candidates.extend([(y, "11013"), (y - 1, "11011"), (y - 1, "11014")])
-    elif m >= 3:
-        candidates.extend([(y - 1, "11011"), (y - 1, "11014"), (y - 1, "11012")])
-    else:
-        candidates.extend([(y - 1, "11014"), (y - 1, "11012"), (y - 2, "11011")])
-    return candidates
+        return [(y, "11014"), (y, "11012"), (y, "11013"), (y - 1, "11011")]
+    if m >= 8:
+        return [(y, "11012"), (y, "11013"), (y - 1, "11011"), (y - 1, "11014")]
+    if m >= 5:
+        return [(y, "11013"), (y - 1, "11011"), (y - 1, "11014")]
+    if m >= 3:
+        return [(y - 1, "11011"), (y - 1, "11014"), (y - 1, "11012")]
+    return [(y - 1, "11014"), (y - 1, "11012"), (y - 2, "11011")]
 
 
 def classify_urgent_action(report_nm: str, flr_nm: str) -> tuple[str, str]:
-    if "공개매수" in report_nm:
-        return "긴급 투자검토", f"{report_nm} (공개매수자: {flr_nm})"
-    if "포괄적교환" in report_nm or "합병" in report_nm:
-        return "조건 정밀검토", f"{report_nm} (제출: {flr_nm})"
-    if "상장폐지" in report_nm or "불성실공시" in report_nm or "매매거래정지" in report_nm:
-        if "자진" in report_nm:
-            return "긴급 투자검토", f"{report_nm} (자진상폐 트랙)"
-        return "철회·주의", f"{report_nm} (시장조치·부실리스크: {flr_nm})"
-    if "기업가치제고" in report_nm:
-        return "보류·검증", f"{report_nm} (소각·배당 구체성 확인)"
-    return "공시 확인필요", f"{report_nm} ({flr_nm})"
+    clean_rnm = re.sub(r"\s+", " ", report_nm).strip()
+    if "공개매수" in clean_rnm:
+        return "긴급 투자검토", f"{clean_rnm} (공개매수자: {flr_nm})"
+    if "포괄적교환" in clean_rnm or "합병" in clean_rnm:
+        return "조건 정밀검토", f"{clean_rnm} (제출: {flr_nm})"
+    if "상장폐지" in clean_rnm or "불성실공시" in clean_rnm or "매매거래정지" in clean_rnm:
+        if "자진" in clean_rnm:
+            return "긴급 투자검토", f"{clean_rnm} (자진상폐 트랙)"
+        return "철회·주의", f"{clean_rnm} (시장조치·부실리스크: {flr_nm})"
+    if "기업가치제고" in clean_rnm:
+        return "보류·검증", f"{clean_rnm} (소각·배당 구체성 확인)"
+    return "공시 확인필요", f"{clean_rnm} ({flr_nm})"
 
 
 def get_major_shareholder_pct(dart_client, code: str, periods: list[tuple[int, str]]) -> tuple[float, str]:
@@ -677,9 +720,9 @@ def extract_bs_metrics(dart_client, code: str, periods: list[tuple[int, str]]) -
 
 
 def extract_fund_pct(dart_client, code: str, criteria: dict) -> tuple[float, list[str]]:
-    tc = criteria.get("track_c_pef_driven", {})
-    pef_kw = tuple(tc.get("pef_keywords", DEFAULT_CRITERIA["track_c_pef_driven"]["pef_keywords"]))
-    excl = tuple(tc.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"]))
+    tc = get_track_cfg(criteria, "track_c_pef_driven")
+    pef_kw = tuple(tc.get("pef_keywords", DEFAULT_CRITERIA["hard_pass_tracks"]["track_c_pef_driven"]["pef_keywords"]))
+    excl = tuple(tc.get("exclude_fund_names", DEFAULT_CRITERIA["hard_pass_tracks"]["track_c_pef_driven"]["exclude_fund_names"]))
     fund_rt = 0.0
     fund_names: list[str] = []
     try:
@@ -697,7 +740,7 @@ def extract_fund_pct(dart_client, code: str, criteria: dict) -> tuple[float, lis
     for raw_fnm, raw_rt in zip(latest_m5["repror"], latest_m5["stkrt"]):
         fnm = str(raw_fnm or "").strip()
         rt = to_num(raw_rt)
-        if any(ex in fnm for ex in excl):
+        if is_excluded_fund_name(fnm, excl):
             continue
         if rt >= 5.0 and any(k in fnm for k in pef_kw):
             fund_rt += rt
@@ -705,24 +748,50 @@ def extract_fund_pct(dart_client, code: str, criteria: dict) -> tuple[float, lis
     return round(fund_rt, 2), fund_names
 
 
-def decide_track(major_rt: float, fund_rt: float, debt_ratio: float, equity_ok: bool, criteria: dict) -> str | None:
-    ta = criteria.get("track_a_owner_delist", {})
-    tb = criteria.get("track_b_consortium", {})
-    tc = criteria.get("track_c_pef_driven", {})
+def decide_track(
+    major_rt: float,
+    fund_rt: float,
+    debt_ratio: float,
+    net_cash_eok: float,
+    equity_ok: bool,
+    criteria: dict,
+) -> str | None:
+    ta = get_track_cfg(criteria, "track_a_owner_delist")
+    tb = get_track_cfg(criteria, "track_b_consortium")
+    tc = get_track_cfg(criteria, "track_c_pef_driven")
+    req_pos_cash = bool(criteria.get("require_positive_net_cash", True))
 
-    if fund_rt >= tc.get("min_pef_share_pct", 10.0) and (major_rt < 25.0 or fund_rt >= 25.0):
-        return "Track C"
+    def _cash_ok(cfg: dict) -> bool:
+        min_nc = float(cfg.get("min_net_cash_eok", 1.0 if req_pos_cash else -1e12))
+        if req_pos_cash and min_nc <= 0:
+            min_nc = 1.0
+        return net_cash_eok >= min_nc
+
     if (
-        tb.get("min_major_share_pct", 25.0) <= major_rt <= tb.get("max_major_share_pct", 49.5)
-        and fund_rt >= tb.get("min_external_fund_pct", 5.0)
+        fund_rt >= float(tc.get("min_pef_share_pct", 12.0))
+        and (major_rt < 25.0 or fund_rt >= 25.0)
+        and equity_ok
+        and _cash_ok(tc)
+    ):
+        return "Track C"
+
+    if (
+        float(tb.get("min_major_share_pct", 27.0)) <= major_rt <= float(tb.get("max_major_share_pct", 48.5))
+        and fund_rt >= float(tb.get("min_external_fund_pct", 6.5))
+        and debt_ratio <= float(tb.get("max_debt_ratio_pct", 75.0))
+        and equity_ok
+        and _cash_ok(tb)
     ):
         return "Track B"
+
     if (
-        major_rt >= ta.get("min_major_share_pct", 45.0)
-        and debt_ratio <= ta.get("max_debt_ratio_pct", 85.0)
+        major_rt >= float(ta.get("min_major_share_pct", 50.0))
+        and debt_ratio <= float(ta.get("max_debt_ratio_pct", 70.0))
         and equity_ok
+        and _cash_ok(ta)
     ):
         return "Track A"
+
     return None
 
 
@@ -765,13 +834,12 @@ def run_three_track_scan(
     eval_cache = prune_eval_cache(raw_cache if isinstance(raw_cache, dict) else {}, today_dash)
 
     periods = build_period_candidates(now_kst)
-    tc = criteria.get("track_c_pef_driven", {})
-    pef_kw = tuple(tc.get("pef_keywords", DEFAULT_CRITERIA["track_c_pef_driven"]["pef_keywords"]))
-    excl_funds = tuple(tc.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"]))
+    tc = get_track_cfg(criteria, "track_c_pef_driven")
+    excl_funds = tuple(tc.get("exclude_fund_names", DEFAULT_CRITERIA["hard_pass_tracks"]["track_c_pef_driven"]["exclude_fund_names"]))
     excl_simple = tc.get("exclude_simple_filing", True)
-    max_new_eval = MORNING_MAX_NEW_EVAL if is_morning else int(criteria.get("max_corps_to_evaluate", 80))
+    max_new_eval = MORNING_MAX_NEW_EVAL if is_morning else int(criteria.get("max_corps_to_evaluate", 30))
 
-    seen_urgent: set[str] = set()
+    seen_urgent_corp: set[str] = set()
     seen_track_corp: dict[str, set[str]] = {"Track A": set(), "Track B": set(), "Track C": set()}
     refreshed_m5_codes: set[str] = set()
     quota_hit = False
@@ -782,30 +850,32 @@ def run_three_track_scan(
             continue
         code = raw_sc.zfill(6)
         cname = str(d.get("corp_name") or "").strip()
-        rnm = str(d.get("report_nm") or "").strip()
+        rnm = re.sub(r"\s+", " ", str(d.get("report_nm") or "")).strip()
         flr_nm = str(d.get("flr_nm") or "-").strip()
         rcp = str(d.get("rcept_no") or "").strip()
         rdt = str(d.get("rcept_dt") or "").strip()
-        if not rcp or "스팩" in cname:
+        if not rcp or is_excluded_corp_name(cname, criteria):
             continue
 
-        if any(k in rnm for k in ("공개매수", "상장폐지", "포괄적교환", "기업가치제고")) and rcp not in seen_urgent:
-            seen_urgent.add(rcp)
+        if any(k in rnm for k in ("공개매수", "상장폐지", "포괄적교환", "기업가치제고")):
             badge, desc = classify_urgent_action(rnm, flr_nm)
-            results["urgent"].append({
-                "stock_code": code,
-                "corp_name": cname,
-                "badge": badge,
-                "desc": desc,
-                "rcept_dt": rdt,
-                "rcept_no": rcp,
-            })
+            urgent_key = f"{code}:{badge}"
+            if urgent_key not in seen_urgent_corp:
+                seen_urgent_corp.add(urgent_key)
+                results["urgent"].append({
+                    "stock_code": code,
+                    "corp_name": cname,
+                    "badge": badge,
+                    "desc": desc,
+                    "rcept_dt": rdt,
+                    "rcept_no": rcp,
+                })
 
         if not any(k in rnm for k in ("대량보유", "자기주식", "소유상황", "기업가치제고")):
             continue
         if excl_simple and ("대량보유" in rnm) and ("약식" in rnm):
             continue
-        if ("대량보유" in rnm) and any(ex in flr_nm for ex in excl_funds):
+        if ("대량보유" in rnm) and is_excluded_fund_name(flr_nm, excl_funds):
             continue
 
         cached = eval_cache.get(code)
@@ -864,12 +934,10 @@ def run_three_track_scan(
             to_num(metric.get("major_rt")),
             to_num(metric.get("fund_rt")),
             to_num(metric.get("debt_ratio", 999.0)),
+            to_num(metric.get("net_cash_eok", 0.0)),
             bool(metric.get("equity_ok", False)),
             criteria,
         )
-        is_pef_general = ("대량보유" in rnm) and ("일반" in rnm) and any(k in flr_nm for k in pef_kw)
-        if not matched_track and is_pef_general:
-            matched_track = "Track C"
 
         if matched_track and code not in seen_track_corp[matched_track]:
             seen_track_corp[matched_track].add(code)
@@ -1034,7 +1102,7 @@ def main():
         fetch_bgn_str = today_str
         signal_bgn_str = today_str
     else:
-        track_days = int(criteria.get("daily_scan_days", 7))
+        track_days = int(criteria.get("daily_scan_days", 5))
         fetch_bgn_str = (now_kst - timedelta(days=track_days)).strftime("%Y%m%d")
         sig_days = 3 if now_kst.weekday() == 0 else 2
         signal_bgn_str = (now_kst - timedelta(days=sig_days)).strftime("%Y%m%d")
