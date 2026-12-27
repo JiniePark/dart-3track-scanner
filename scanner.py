@@ -6,7 +6,7 @@ import re
 import smtplib
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from email.header import Header
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -55,7 +55,7 @@ EVAL_CACHE_TTL_DAYS = 7
 MAX_WATCHLIST_SIZE = 30
 WATCHLIST_EXPIRE_DAYS = 45
 
-# 속도·API 한도 보호용 환경변수 (필요 시 Workflow env로 조절)
+# 속도·API 한도 보호용 환경변수
 MAX_NEW_EVAL_PER_RUN = int(os.environ.get("MAX_NEW_EVAL_PER_RUN", "80"))
 MAX_SCAN_SECONDS = int(os.environ.get("MAX_SCAN_SECONDS", "420"))
 MAX_QUOTE_WORKERS = int(os.environ.get("MAX_QUOTE_WORKERS", "8"))
@@ -94,7 +94,7 @@ PEF_KEYWORDS = ("사모투자", "PEF", "파트너스", "인베스트먼트", "�
 
 
 # ---------------------------------------------------------------------------
-# JSON 유틸리티
+# JSON 및 날짜 유틸리티
 # ---------------------------------------------------------------------------
 def load_json(path: Path, default: Any) -> Any:
     if not path.exists():
@@ -129,10 +129,67 @@ def resolve_slot(raw_slot: str | None) -> str:
     return "CLOSING"
 
 
+def is_weekend_kst(d: date) -> bool:
+    return d.weekday() >= 5  # 토(5), 일(6)
+
+
+def get_week_start_monday(d: date) -> date:
+    return d - timedelta(days=d.weekday())
+
+
+def get_business_lookback_start(end_date: date, business_days: int = 3) -> date:
+    """주말(토·일)을 제외하고 end_date 포함 기준 business_days 영업일 시작일을 반환."""
+    cur = end_date
+    counted = 0
+    while True:
+        if cur.weekday() < 5:
+            counted += 1
+            if counted >= business_days:
+                return cur
+        cur -= timedelta(days=1)
+
+
+def compute_query_windows(
+    now_date: date,
+    lookback_days: int | None = None,
+) -> dict[str, Any]:
+    """
+    - 주말(토·일): 해당 주 월요일 ~ 기준일 전체 공시 반영 (주간 일체)
+    - 평일(일간 집계): 직전 3영업일 흐름 중심 반영
+    - lookback_days 지정 시: 수동 재검증용으로 해당 일수 윈도우 적용
+    """
+    weekend = is_weekend_kst(now_date)
+    week_monday = get_week_start_monday(now_date)
+    biz3_start = get_business_lookback_start(now_date, business_days=3)
+
+    if lookback_days is not None and lookback_days > 0:
+        manual_start = now_date - timedelta(days=lookback_days - 1)
+        sig_start = manual_start
+        track_start = manual_start
+        window_mode = f"MANUAL_{lookback_days}D"
+    elif weekend:
+        sig_start = week_monday
+        track_start = week_monday
+        window_mode = "WEEKEND_FULL_WEEK"
+    else:
+        sig_start = biz3_start
+        track_start = min(biz3_start, now_date - timedelta(days=6))
+        window_mode = "DAILY_3BIZ_FLOW"
+
+    return {
+        "window_mode": window_mode,
+        "is_weekend": weekend,
+        "sig_bgn": sig_start.strftime("%Y%m%d"),
+        "track_bgn": track_start.strftime("%Y%m%d"),
+        "week_monday": week_monday.strftime("%Y%m%d"),
+        "biz3_start": biz3_start.strftime("%Y%m%d"),
+    }
+
+
 # ---------------------------------------------------------------------------
 # OpenDART 공시 수집
 # ---------------------------------------------------------------------------
-def fetch_disclosures(bgn_de: str, end_de: str, max_pages: int = 30) -> tuple[list[dict], bool]:
+def fetch_disclosures(bgn_de: str, end_de: str, max_pages: int = 50) -> tuple[list[dict], bool]:
     if not DART_API_KEY:
         print("[WARN] DART_API_KEY 미설정 -> 공시 조회 생략", flush=True)
         return [], False
@@ -489,6 +546,7 @@ def run_three_track_scan(
     disclosures: list[dict],
     criteria: dict,
     today_dash: str,
+    force_reeval: bool = False,
 ) -> dict[str, Any]:
     t_start = time.time()
     results: dict[str, Any] = {
@@ -499,6 +557,8 @@ def run_three_track_scan(
         "evaluated_new": 0,
         "cache_hits": 0,
         "skipped_cap": 0,
+        "missing_debt": 0,
+        "missing_major": 0,
     }
 
     seen_urgent: set[str] = set()
@@ -541,7 +601,8 @@ def run_three_track_scan(
     for sc, d in candidate_map.items():
         cached = eval_cache.get(sc)
         if (
-            isinstance(cached, dict)
+            not force_reeval
+            and isinstance(cached, dict)
             and is_cache_fresh(cached, today_dash)
             and isinstance(cached.get("data"), dict)
         ):
@@ -559,6 +620,12 @@ def run_three_track_scan(
         pef = float(fin.get("pef_ratio") or 0.0)
         debt = fin.get("debt_ratio")
         ncash = fin.get("net_cash_eok")
+
+        if debt is None:
+            results["missing_debt"] += 1
+        if maj is None:
+            results["missing_major"] += 1
+
         pef_tag = f" [{fin.get('pef_name')}]" if fin.get("pef_name") else ""
         summary = (
             f"최대주주 {maj if maj is not None else '-'}% · "
@@ -601,7 +668,9 @@ def run_three_track_scan(
     save_json(CORP_EVAL_CACHE_PATH, eval_cache)
     print(
         f"[3-Track 완료] 신규={results['evaluated_new']} · 캐시={results['cache_hits']} · "
-        f"상한스킵={results['skipped_cap']} · 소요={time.time() - t_start:.1f}s",
+        f"상한스킵={results['skipped_cap']} · 결측(부채={results['missing_debt']},주주={results['missing_major']}) · "
+        f"A/B/C={len(results['Track A'])}/{len(results['Track B'])}/{len(results['Track C'])} · "
+        f"소요={time.time() - t_start:.1f}s",
         flush=True,
     )
     return results
@@ -788,16 +857,30 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", default="scheduled", choices=["scheduled", "realtime"])
     parser.add_argument("--slot", default="AUTO")
+    parser.add_argument("--lookback-days", type=int, default=None)
+    parser.add_argument("--force-reeval", action="store_true")
+    parser.add_argument("--skip-alerted-dedup", action="store_true")
     args = parser.parse_args()
 
     mode = args.mode.strip().lower()
     run_slot = resolve_slot(args.slot)
     slot_label = SLOT_LABELS.get(run_slot, run_slot)
     now_kst = datetime.now(KST)
-    today_ymd = now_kst.strftime("%Y%m%d")
-    today_dash = now_kst.strftime("%Y-%m-%d")
+    now_date = now_kst.date()
+    today_ymd = now_date.strftime("%Y%m%d")
+    today_dash = now_date.strftime("%Y-%m-%d")
 
-    print(f"[INFO] Running scanner | mode={mode} | slot={run_slot} ({slot_label}) | date={today_dash}", flush=True)
+    force_reeval = args.force_reeval or (os.environ.get("FORCE_REEVAL", "").strip() == "1")
+    skip_dedup = args.skip_alerted_dedup or (os.environ.get("SKIP_ALERTED_DEDUP", "").strip() == "1")
+    env_lookback = os.environ.get("LOOKBACK_DAYS", "").strip()
+    lookback_days = args.lookback_days if args.lookback_days is not None else (int(env_lookback) if env_lookback.isdigit() else None)
+    is_manual_recheck = bool(force_reeval or skip_dedup or lookback_days is not None)
+
+    print(
+        f"[INFO] Running scanner | mode={mode} | slot={run_slot} ({slot_label}) | "
+        f"date={today_dash} | force_reeval={force_reeval} | lookback={lookback_days}",
+        flush=True,
+    )
 
     criteria = load_json(CRITERIA_PATH, {})
     alerted_set = set(load_json(ALERTED_CACHE_PATH, []))
@@ -808,8 +891,8 @@ def main() -> None:
 
     if mode == "realtime":
         disc_today, quota_hit = fetch_disclosures(today_ymd, today_ymd, max_pages=10)
-        new_disc = [d for d in disc_today if str(d.get("rcept_no", "")) not in alerted_set]
-        print(f"[INFO] realtime 당일={len(disc_today)}건 | 신규={len(new_disc)}건 | quota_hit={quota_hit}", flush=True)
+        new_disc = disc_today if skip_dedup else [d for d in disc_today if str(d.get("rcept_no", "")) not in alerted_set]
+        print(f"[INFO] realtime 당일={len(disc_today)}건 | 대상={len(new_disc)}건 | quota_hit={quota_hit}", flush=True)
 
         rows = build_signal_rows(new_disc, watchlist_codes, fetch_quotes=bool(new_disc))
         if not rows:
@@ -821,26 +904,29 @@ def main() -> None:
             three_track=None,
             slot_label=f"수시 {now_kst.strftime('%H:%M')} KST",
             today_dash=today_dash,
+            prefix="[재검증] " if is_manual_recheck else "",
         )
         if send_email(subject, body_html):
             alerted_set.update(r["rcept_no"] for r in rows if r.get("rcept_no"))
             save_json(ALERTED_CACHE_PATH, sorted(alerted_set)[-3000:])
         return
 
-    sig_bgn = (now_kst - timedelta(days=2)).strftime("%Y%m%d")
-    track_bgn = (now_kst - timedelta(days=5)).strftime("%Y%m%d")
+    win = compute_query_windows(now_date, lookback_days=lookback_days)
+    sig_bgn = win["sig_bgn"]
+    track_bgn = win["track_bgn"]
 
-    disclosures_7d, quota_hit = fetch_disclosures(track_bgn, today_ymd, max_pages=40)
-    today_cnt = sum(1 for d in disclosures_7d if str(d.get("rcept_dt", "")) == today_ymd)
-    sig_disc = [d for d in disclosures_7d if str(d.get("rcept_dt", "")) >= sig_bgn]
+    disclosures_win, quota_hit = fetch_disclosures(track_bgn, today_ymd, max_pages=60)
+    today_cnt = sum(1 for d in disclosures_win if str(d.get("rcept_dt", "")) == today_ymd)
+    sig_disc = [d for d in disclosures_win if str(d.get("rcept_dt", "")) >= sig_bgn]
 
     print(
-        f"[INFO] scheduled 조회 완료 | 3-Track({track_bgn}~{today_ymd})={len(disclosures_7d)}건 | "
+        f"[INFO] scheduled 조회 완료 | mode={win['window_mode']} | "
+        f"3-Track({track_bgn}~{today_ymd})={len(disclosures_win)}건 | "
         f"시그널({sig_bgn}~{today_ymd})={len(sig_disc)}건 | 당일={today_cnt}건 | quota_hit={quota_hit}",
         flush=True,
     )
 
-    three_track = run_three_track_scan(disclosures_7d, criteria, today_dash)
+    three_track = run_three_track_scan(disclosures_win, criteria, today_dash, force_reeval=force_reeval)
     wl_stats = update_watchlist(three_track, today_dash)
     print(f"[Watchlist 자동 갱신] {wl_stats}", flush=True)
 
@@ -851,21 +937,29 @@ def main() -> None:
 
     rows = build_signal_rows(sig_disc, watchlist_codes, fetch_quotes=bool(sig_disc))
 
+    prefix = "[재검증] " if is_manual_recheck else ""
+    window_desc = (
+        f"주간 전체({win['week_monday']}~{today_ymd})"
+        if win["window_mode"] == "WEEKEND_FULL_WEEK"
+        else f"3영업일 흐름({sig_bgn}~{today_ymd})"
+    )
+
     # 1) 모든 정기 회차: 12/23 PDF 양식 [DART 시그널 포착] 메일 발송
     sig_subject, sig_html = build_precision_signal_email(
         rows=rows,
         three_track=three_track,
-        slot_label=slot_label,
+        slot_label=f"{slot_label} · {window_desc}",
         today_dash=today_dash,
+        prefix=prefix,
     )
     send_email(sig_subject, sig_html)
 
     # 2) 장 마감(CLOSING) 때만 기존 [DART 3-Track] 브리핑 추가 발송
     if run_slot == "CLOSING":
-        holiday_note = " (당일 공시 0건 · 휴장일 가능)" if today_cnt == 0 else ""
+        holiday_note = " (당일 공시 0건 · 휴장일/주말)" if today_cnt == 0 else ""
         window_note = (
-            f"시그널 조회: {sig_bgn}~{today_ymd} | 3-Track 조회: {track_bgn}~{today_ymd} | "
-            f"당일 공시: {today_cnt}건{holiday_note}"
+            f"집계기준: {win['window_mode']} | 시그널 조회: {sig_bgn}~{today_ymd} | "
+            f"3-Track 조회: {track_bgn}~{today_ymd} | 당일 공시: {today_cnt}건{holiday_note}"
         )
         track_cnt = (
             len(three_track["Track A"])
@@ -873,7 +967,7 @@ def main() -> None:
             + len(three_track["Track C"])
         )
         old_subject = (
-            f"[DART 3-Track {slot_label}] {today_dash} "
+            f"{prefix}[DART 3-Track {slot_label}] {today_dash} "
             f"시그널 {len(rows)}건 · 3-Track {track_cnt}건 · 긴급 {len(three_track['urgent'])}건"
         )
         old_html = build_html_report(rows, three_track, slot_label, today_dash, window_note, wl_stats)
