@@ -1,4 +1,5 @@
 import argparse
+import html as html_lib
 import json
 import os
 import re
@@ -13,6 +14,8 @@ from email.mime.text import MIMEText
 
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from prob_engine.watchlist_manager import load_watchlist, update_watchlist
 
@@ -44,6 +47,7 @@ TO_EMAIL = os.environ.get("TO_EMAIL", "").strip() or NAVER_USER
 
 ALERT_KEEP_DAYS = 7
 EVAL_CACHE_TTL_DAYS = 14
+EVAL_CACHE_PRUNE_DAYS = 60
 MORNING_MAX_NEW_EVAL = 15
 
 SLOT_CONFIG = {
@@ -158,6 +162,16 @@ SIGNAL_PATTERNS = [
     },
 ]
 
+_DEBT_EXACT = frozenset({
+    "단기차입금", "유동성장기차입금", "유동성장기부채",
+    "유동성사채", "유동성전환사채", "유동성신주인수권부사채",
+    "장기차입금", "사채", "전환사채", "신주인수권부사채", "교환사채",
+})
+_DEBT_EXCLUDE = (
+    "할인발행차금", "할증발행차금", "전환권조정", "신주인수권조정",
+    "현재가치할인", "이자", "리스", "상환", "증가", "감소", "합계", "총계",
+)
+
 _THREAD_LOCAL = threading.local()
 
 
@@ -165,6 +179,16 @@ def get_session() -> requests.Session:
     if not hasattr(_THREAD_LOCAL, "session"):
         s = requests.Session()
         s.headers.update({"User-Agent": "Mozilla/5.0"})
+        retry = Retry(
+            total=2,
+            backoff_factor=0.3,
+            status_forcelist=(429, 500, 502, 503, 504),
+            allowed_methods=("GET",),
+            raise_on_status=False,
+        )
+        adapter = HTTPAdapter(max_retries=retry, pool_connections=16, pool_maxsize=16)
+        s.mount("https://", adapter)
+        s.mount("http://", adapter)
         _THREAD_LOCAL.session = s
     return _THREAD_LOCAL.session
 
@@ -189,8 +213,24 @@ def load_json_safe(filepath: str, default_data):
 
 def save_json_safe(filepath: str, data) -> None:
     ensure_parent_dir(filepath)
-    with open(filepath, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    tmp_path = f"{filepath}.tmp.{os.getpid()}"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, filepath)
+    except Exception:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+        raise
+
+
+def esc(val) -> str:
+    return html_lib.escape(str(val if val is not None else ""), quote=True)
 
 
 def safe_float(val) -> float | None:
@@ -287,12 +327,17 @@ def get_recent_alerted_set(state: dict[str, list[str]]) -> set[str]:
     return seen
 
 
-def save_alerted_state(state: dict[str, list[str]], today_str: str, new_rcept_nos: set[str], now_kst: datetime) -> None:
+def save_alerted_state(
+    state: dict[str, list[str]],
+    today_str: str,
+    new_rcept_nos: set[str],
+    now_kst: datetime,
+) -> None:
     cutoff = (now_kst - timedelta(days=ALERT_KEEP_DAYS)).strftime("%Y%m%d")
     pruned: dict[str, list[str]] = {}
     for k, vals in state.items():
         if k >= cutoff and isinstance(vals, list):
-            pruned[k] = sorted(set(str(v).strip() for v in vals if v))
+            pruned[k] = sorted({str(v).strip() for v in vals if v})
     existing_today = set(pruned.get(today_str, []))
     pruned[today_str] = sorted(existing_today | {str(v).strip() for v in new_rcept_nos if v})
     save_json_safe(ALERT_STATE_PATH, pruned)
@@ -374,15 +419,14 @@ def fetch_kr_metrics(stock_code: str) -> dict:
             d2 = r2.json()
             for item in (d2.get("totalInfos") or []):
                 k = item.get("code", "")
-                v = safe_float(item.get("value"))
                 if k == "per":
-                    out["per"] = v
+                    out["per"] = safe_float(item.get("value"))
                 elif k == "pbr":
-                    out["pbr"] = v
+                    out["pbr"] = safe_float(item.get("value"))
                 elif k == "dividendYieldRatio":
-                    out["div_yield"] = v
+                    out["div_yield"] = safe_float(item.get("value"))
                 elif k == "roe":
-                    out["roe"] = v
+                    out["roe"] = safe_float(item.get("value"))
     except Exception:
         pass
     return out
@@ -426,7 +470,7 @@ def match_disclosures(
 ) -> tuple[list[dict], set[str]]:
     tc_cfg = criteria.get("track_c_pef_driven", {})
     exclude_simple = tc_cfg.get("exclude_simple_filing", True)
-    exclude_funds = tc_cfg.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"])
+    exclude_funds = tuple(tc_cfg.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"]))
 
     updated_alerted: set[str] = set()
     dedup_map: dict[tuple[str, str], dict] = {}
@@ -511,14 +555,21 @@ def enrich_and_score(hits: list[dict]) -> list[dict]:
 # Engine 2: 3-Track 정량 지배구조 스캔 (scheduled 전용 + 캐싱)
 # ---------------------------------------------------------------------------
 def build_period_candidates(now_kst: datetime) -> list[tuple[int, str]]:
+    """현재 월 기준으로 제출 가능성이 높은 정기보고서 후보만 우선 반환해 불필요한 API 호출을 줄임."""
     y = now_kst.year
-    return [
-        (y, "11014"),
-        (y, "11012"),
-        (y, "11013"),
-        (y - 1, "11011"),
-        (y - 1, "11014"),
-    ]
+    m = now_kst.month
+    candidates: list[tuple[int, str]] = []
+    if m >= 11:
+        candidates.extend([(y, "11014"), (y, "11012"), (y, "11013"), (y - 1, "11011")])
+    elif m >= 8:
+        candidates.extend([(y, "11012"), (y, "11013"), (y - 1, "11011"), (y - 1, "11014")])
+    elif m >= 5:
+        candidates.extend([(y, "11013"), (y - 1, "11011"), (y - 1, "11014")])
+    elif m >= 3:
+        candidates.extend([(y - 1, "11011"), (y - 1, "11014"), (y - 1, "11012")])
+    else:
+        candidates.extend([(y - 1, "11014"), (y - 1, "11012"), (y - 2, "11011")])
+    return candidates
 
 
 def classify_urgent_action(report_nm: str, flr_nm: str) -> tuple[str, str]:
@@ -548,7 +599,7 @@ def get_major_shareholder_pct(dart_client, code: str, periods: list[tuple[int, s
         if "trmend_posesn_stock_qota_rt" not in hyslr.columns:
             continue
 
-        df = hyslr.copy()
+        df = hyslr
         if "stock_knd" in df.columns:
             common_df = df[df["stock_knd"].astype(str).str.contains("보통", na=False)]
             if not common_df.empty:
@@ -574,16 +625,6 @@ def get_major_shareholder_pct(dart_client, code: str, periods: list[tuple[int, s
 
 
 def extract_bs_metrics(dart_client, code: str, periods: list[tuple[int, str]]) -> tuple[float, float, str]:
-    debt_exact = {
-        "단기차입금", "유동성장기차입금", "유동성장기부채",
-        "유동성사채", "유동성전환사채", "유동성신주인수권부사채",
-        "장기차입금", "사채", "전환사채", "신주인수권부사채", "교환사채",
-    }
-    debt_exclude = (
-        "할인발행차금", "할증발행차금", "전환권조정", "신주인수권조정",
-        "현재가치할인", "이자", "리스", "상환", "증가", "감소", "합계", "총계",
-    )
-
     for yr, r_code in periods:
         for div in ("CFS", "OFS"):
             try:
@@ -595,17 +636,15 @@ def extract_bs_metrics(dart_client, code: str, periods: list[tuple[int, str]]) -
             if fs is None or not isinstance(fs, pd.DataFrame) or fs.empty or "account_nm" not in fs.columns:
                 continue
 
-            bs = fs[fs["sj_div"] == "BS"].copy() if "sj_div" in fs.columns else fs.copy()
+            bs = fs[fs["sj_div"] == "BS"] if "sj_div" in fs.columns else fs
             if bs.empty or "thstrm_amount" not in bs.columns:
                 continue
-            bs["_norm"] = bs["account_nm"].map(norm_acct_name)
 
             acct_map: dict[str, float] = {}
-            for _, row in bs.iterrows():
-                nm = row["_norm"]
-                amt = to_num(row["thstrm_amount"])
+            for raw_nm, raw_amt in zip(bs["account_nm"], bs["thstrm_amount"]):
+                nm = norm_acct_name(raw_nm)
                 if nm and nm not in acct_map:
-                    acct_map[nm] = amt
+                    acct_map[nm] = to_num(raw_amt)
 
             total_debt = acct_map.get("부채총계", 0.0)
             equity = (
@@ -617,19 +656,17 @@ def extract_bs_metrics(dart_client, code: str, periods: list[tuple[int, str]]) -
                 continue
 
             cash = acct_map.get("현금및현금성자산", 0.0)
-            st_fin = acct_map.get("단기금융상품", 0.0)
-            if st_fin == 0.0:
-                st_fin = acct_map.get("단기금융자산", 0.0)
+            st_fin = acct_map.get("단기금융상품", 0.0) or acct_map.get("단기금융자산", 0.0)
             total_cash = cash + st_fin
 
-            has_curr_lt_detail = any(k in acct_map for k in ("유동성장기차입금", "유동성사채"))
+            has_curr_lt_detail = ("유동성장기차입금" in acct_map) or ("유동성사채" in acct_map)
             interest_debt = 0.0
             for nm, amt in acct_map.items():
-                if any(ex in nm for ex in debt_exclude):
+                if amt <= 0 or any(ex in nm for ex in _DEBT_EXCLUDE):
                     continue
                 if nm == "유동성장기부채" and has_curr_lt_detail:
                     continue
-                if nm in debt_exact and amt > 0:
+                if nm in _DEBT_EXACT:
                     interest_debt += amt
 
             debt_ratio = round((total_debt / equity) * 100, 1)
@@ -641,8 +678,8 @@ def extract_bs_metrics(dart_client, code: str, periods: list[tuple[int, str]]) -
 
 def extract_fund_pct(dart_client, code: str, criteria: dict) -> tuple[float, list[str]]:
     tc = criteria.get("track_c_pef_driven", {})
-    pef_kw = tc.get("pef_keywords", DEFAULT_CRITERIA["track_c_pef_driven"]["pef_keywords"])
-    excl = tc.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"])
+    pef_kw = tuple(tc.get("pef_keywords", DEFAULT_CRITERIA["track_c_pef_driven"]["pef_keywords"]))
+    excl = tuple(tc.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"]))
     fund_rt = 0.0
     fund_names: list[str] = []
     try:
@@ -657,12 +694,12 @@ def extract_fund_pct(dart_client, code: str, criteria: dict) -> tuple[float, lis
         return 0.0, []
 
     latest_m5 = m5.drop_duplicates(subset=["repror"], keep="last")
-    for _, r in latest_m5.iterrows():
-        fnm = str(r.get("repror", "")).strip()
-        rt = to_num(r.get("stkrt", 0))
+    for raw_fnm, raw_rt in zip(latest_m5["repror"], latest_m5["stkrt"]):
+        fnm = str(raw_fnm or "").strip()
+        rt = to_num(raw_rt)
         if any(ex in fnm for ex in excl):
             continue
-        if any(k in fnm for k in pef_kw) and rt >= 5.0:
+        if rt >= 5.0 and any(k in fnm for k in pef_kw):
             fund_rt += rt
             fund_names.append(f"{fnm}({rt:.1f}%)")
     return round(fund_rt, 2), fund_names
@@ -689,16 +726,26 @@ def decide_track(major_rt: float, fund_rt: float, debt_ratio: float, equity_ok: 
     return None
 
 
-def is_cache_fresh(entry: dict, today_dash: str) -> bool:
-    ev_at = entry.get("evaluated_at", "")
-    if not ev_at:
+def is_cache_fresh(date_str: str, today_dash: str, ttl_days: int = EVAL_CACHE_TTL_DAYS) -> bool:
+    if not date_str:
         return False
     try:
-        dt = datetime.strptime(ev_at, "%Y-%m-%d").date()
+        dt = datetime.strptime(date_str, "%Y-%m-%d").date()
         cur = datetime.strptime(today_dash, "%Y-%m-%d").date()
-        return (cur - dt).days < EVAL_CACHE_TTL_DAYS
+        return (cur - dt).days < ttl_days
     except ValueError:
         return False
+
+
+def prune_eval_cache(eval_cache: dict, today_dash: str) -> dict:
+    pruned = {}
+    for code, entry in eval_cache.items():
+        if not isinstance(entry, dict):
+            continue
+        ref_date = entry.get("bs_evaluated_at") or entry.get("evaluated_at") or ""
+        if is_cache_fresh(ref_date, today_dash, ttl_days=EVAL_CACHE_PRUNE_DAYS):
+            pruned[code] = entry
+    return pruned
 
 
 def run_three_track_scan(
@@ -713,20 +760,20 @@ def run_three_track_scan(
         return results
 
     dart_client = OpenDartReader(DART_API_KEY)
-    eval_cache = load_json_safe(CORP_EVAL_CACHE_PATH, {})
-    if not isinstance(eval_cache, dict):
-        eval_cache = {}
-
+    raw_cache = load_json_safe(CORP_EVAL_CACHE_PATH, {})
     today_dash = now_kst.strftime("%Y-%m-%d")
+    eval_cache = prune_eval_cache(raw_cache if isinstance(raw_cache, dict) else {}, today_dash)
+
     periods = build_period_candidates(now_kst)
     tc = criteria.get("track_c_pef_driven", {})
-    pef_kw = tc.get("pef_keywords", DEFAULT_CRITERIA["track_c_pef_driven"]["pef_keywords"])
-    excl_funds = tc.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"])
+    pef_kw = tuple(tc.get("pef_keywords", DEFAULT_CRITERIA["track_c_pef_driven"]["pef_keywords"]))
+    excl_funds = tuple(tc.get("exclude_fund_names", DEFAULT_CRITERIA["track_c_pef_driven"]["exclude_fund_names"]))
     excl_simple = tc.get("exclude_simple_filing", True)
     max_new_eval = MORNING_MAX_NEW_EVAL if is_morning else int(criteria.get("max_corps_to_evaluate", 80))
 
-    seen_urgent = set()
-    seen_track_corp = {"Track A": set(), "Track B": set(), "Track C": set()}
+    seen_urgent: set[str] = set()
+    seen_track_corp: dict[str, set[str]] = {"Track A": set(), "Track B": set(), "Track C": set()}
+    refreshed_m5_codes: set[str] = set()
     quota_hit = False
 
     for d in disclosures:
@@ -762,29 +809,37 @@ def run_three_track_scan(
             continue
 
         cached = eval_cache.get(code)
-        has_fresh_cache = isinstance(cached, dict) and is_cache_fresh(cached, today_dash)
-        force_m5_refresh = "대량보유" in rnm
+        bs_date = (cached.get("bs_evaluated_at") or cached.get("evaluated_at") or "") if isinstance(cached, dict) else ""
+        has_fresh_bs = isinstance(cached, dict) and is_cache_fresh(bs_date, today_dash)
+        force_m5_refresh = ("대량보유" in rnm) and (code not in refreshed_m5_codes)
 
         metric = None
-        if has_fresh_cache and not force_m5_refresh:
+        if has_fresh_bs and not force_m5_refresh:
             metric = cached
             results["cache_hits"] += 1
-        elif not quota_hit and (results["evaluated_new"] < max_new_eval or has_fresh_cache):
+        elif not quota_hit and (results["evaluated_new"] < max_new_eval or has_fresh_bs):
             try:
-                if has_fresh_cache:
+                if has_fresh_bs:
                     major_rt = to_num(cached.get("major_rt"))
                     debt_ratio = to_num(cached.get("debt_ratio", 999.0))
                     net_cash_eok = to_num(cached.get("net_cash_eok", 0.0))
                     equity_ok = bool(cached.get("equity_ok", False))
                     fs_tag = cached.get("fs_tag", "")
+                    new_bs_date = bs_date
+                    results["cache_hits"] += 1
                 else:
                     major_rt, _ = get_major_shareholder_pct(dart_client, code, periods)
                     debt_ratio, net_cash_eok, fs_tag = extract_bs_metrics(dart_client, code, periods)
                     equity_ok = bool(fs_tag)
+                    new_bs_date = today_dash
+                    results["evaluated_new"] += 1
+
                 fund_rt, fund_names = extract_fund_pct(dart_client, code, criteria)
+                refreshed_m5_codes.add(code)
 
                 metric = {
                     "evaluated_at": today_dash,
+                    "bs_evaluated_at": new_bs_date,
                     "major_rt": major_rt,
                     "fund_rt": fund_rt,
                     "fund_names": fund_names,
@@ -794,9 +849,7 @@ def run_three_track_scan(
                     "fs_tag": fs_tag,
                 }
                 eval_cache[code] = metric
-                if not has_fresh_cache:
-                    results["evaluated_new"] += 1
-                time.sleep(0.15)
+                time.sleep(0.12)
             except Exception as e:
                 if "020" in str(e):
                     print("[ERROR] OpenDART 020 한도 초과로 3-Track 추가 평가 중단")
@@ -846,27 +899,30 @@ def run_three_track_scan(
 # HTML 리포트 & 메일 발송
 # ---------------------------------------------------------------------------
 def build_track_section_html(title: str, bg_color: str, rows: list[dict], is_urgent: bool = False) -> str:
+    safe_title = esc(title)
     if not rows:
         return (
             f"<h3 style='margin:20px 0 6px;padding:6px 10px;background:{bg_color};color:#fff;"
-            f"border-radius:4px;font-size:14px'>{title} (0건)</h3>"
+            f"border-radius:4px;font-size:14px'>{safe_title} (0건)</h3>"
             f"<p style='font-size:12px;color:#666;margin:4px 0 12px'>금회 신규 포착 종목이 없습니다.</p>"
         )
     trs = []
     for r in rows:
-        text_col = r["desc"] if is_urgent else f"{r['report_nm']} | {r['summary']}"
-        tag_col = r["badge"] if is_urgent else "기준점 통과"
+        text_col = esc(r["desc"] if is_urgent else f"{r['report_nm']} | {r['summary']}")
+        tag_col = esc(r["badge"] if is_urgent else "기준점 통과")
+        sc = esc(r["stock_code"])
+        rcp = esc(r["rcept_no"])
         trs.append(
             f"<tr>"
-            f"<td style='white-space:nowrap'><a href='{NAVER_ITEM_URL}{r['stock_code']}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{r['corp_name']}({r['stock_code']})</a></td>"
+            f"<td style='white-space:nowrap'><a href='{NAVER_ITEM_URL}{sc}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{esc(r['corp_name'])}({sc})</a></td>"
             f"<td style='white-space:nowrap;font-weight:bold'>{tag_col}</td>"
-            f"<td><a href='{DART_VIEW_BASE}{r['rcept_no']}' style='color:#111827'>{text_col}</a></td>"
-            f"<td style='text-align:center;white-space:nowrap'>{r['rcept_dt']}</td>"
+            f"<td><a href='{DART_VIEW_BASE}{rcp}' style='color:#111827'>{text_col}</a></td>"
+            f"<td style='text-align:center;white-space:nowrap'>{esc(r['rcept_dt'])}</td>"
             f"</tr>"
         )
     return (
         f"<h3 style='margin:20px 0 6px;padding:6px 10px;background:{bg_color};color:#fff;"
-        f"border-radius:4px;font-size:14px'>{title} ({len(rows)}건)</h3>"
+        f"border-radius:4px;font-size:14px'>{safe_title} ({len(rows)}건)</h3>"
         f"<table border='1' cellspacing='0' cellpadding='6' style='border-collapse:collapse;font-size:12px;width:100%'>"
         f"<tr style='background:#f3f4f6'><th>종목</th><th>판단</th><th>공시 및 정량 지표</th><th>접수일</th></tr>"
         + "\n".join(trs)
@@ -891,16 +947,18 @@ def build_html_report(
         per_str = f"{r['per']:.1f}" if r.get("per") is not None else "-"
         dy_str = f"{r['div_yield']:.2f}%" if r.get("div_yield") is not None else "-"
         hold_badge = " <b>[WL]</b>" if r.get("is_holding") else ""
+        sc = esc(r["stock_code"])
+        rcp = esc(r["rcept_no"])
         trs.append(
             f"<tr>"
-            f"<td><a href='{NAVER_ITEM_URL}{r['stock_code']}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{r['corp_name']}({r['stock_code']})</a>{hold_badge}</td>"
-            f"<td style='color:#7e22ce;font-weight:bold'>[{r['pattern_code']}] {r['pattern_label']}</td>"
-            f"<td style='color:{c};font-weight:bold'>{r['signal_dir']}</td>"
+            f"<td><a href='{NAVER_ITEM_URL}{sc}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{esc(r['corp_name'])}({sc})</a>{hold_badge}</td>"
+            f"<td style='color:#7e22ce;font-weight:bold'>[{esc(r['pattern_code'])}] {esc(r['pattern_label'])}</td>"
+            f"<td style='color:{c};font-weight:bold'>{esc(r['signal_dir'])}</td>"
             f"<td style='color:#1d4ed8;font-weight:bold;text-align:right'>{r['total_score']:.1f} / 30</td>"
             f"<td style='text-align:right'>{price_str}</td>"
             f"<td style='text-align:center'>{pbr_str} / {per_str} / {dy_str}</td>"
-            f"<td style='text-align:center'>{r.get('rcept_dt', '-')}</td>"
-            f"<td><a href='{DART_VIEW_BASE}{r['rcept_no']}' style='color:#111827'>{r['report_nm']}</a></td>"
+            f"<td style='text-align:center'>{esc(r.get('rcept_dt', '-'))}</td>"
+            f"<td><a href='{DART_VIEW_BASE}{rcp}' style='color:#111827'>{esc(r['report_nm'])}</a></td>"
             f"</tr>"
         )
     sig_table = "\n".join(trs) if trs else "<tr><td colspan='8'>포착된 시그널 공시가 없습니다.</td></tr>"
@@ -919,7 +977,7 @@ def build_html_report(
 
     return f"""
     <html><body style="font-family:'Malgun Gothic',Arial,sans-serif;color:#111827;max-width:1040px">
-      <h2 style="color:#0f2747;border-bottom:2px solid #0f2747;padding-bottom:6px">[DART 시그널 포착] {today_dash} ({mode_label})</h2>
+      <h2 style="color:#0f2747;border-bottom:2px solid #0f2747;padding-bottom:6px">[DART 시그널 포착] {esc(today_dash)} ({esc(mode_label)})</h2>
       <p style="font-size:13px">{window_note}</p>
       <p style="font-size:13px">
         시그널 포착 <b>{len(rows)}건</b> |
@@ -939,10 +997,10 @@ def build_html_report(
     """
 
 
-def send_email(subject: str, html_body: str) -> None:
+def send_email(subject: str, html_body: str) -> bool:
     if not (NAVER_USER and NAVER_PW and TO_EMAIL):
         print("[WARN] 메일 환경변수 미설정으로 발송 생략")
-        return
+        return False
     msg = MIMEMultipart("alternative")
     msg["Subject"] = Header(subject, "utf-8")
     msg["From"] = NAVER_USER
@@ -952,6 +1010,7 @@ def send_email(subject: str, html_body: str) -> None:
         smtp.login(NAVER_USER, NAVER_PW)
         smtp.sendmail(NAVER_USER, [TO_EMAIL], msg.as_string())
     print(f"[INFO] 메일 발송 완료: {subject}")
+    return True
 
 
 def main():
@@ -1046,8 +1105,6 @@ def main():
             },
         )
 
-    save_alerted_state(alert_state, today_str, new_rcept_nos, now_kst)
-
     if is_realtime:
         mode_label = "실시간 수시"
         subject = f"[DART 시그널 포착] {today_dash} 실시간 신규 {len(all_scored_rows)}건"
@@ -1069,7 +1126,9 @@ def main():
         )
 
     html = build_html_report(all_scored_rows, three_track, mode_label, today_dash, window_note, wl_stats)
-    send_email(subject, html)
+    sent = send_email(subject, html)
+    if sent or not (NAVER_USER and NAVER_PW and TO_EMAIL):
+        save_alerted_state(alert_state, today_str, new_rcept_nos, now_kst)
 
 
 if __name__ == "__main__":
