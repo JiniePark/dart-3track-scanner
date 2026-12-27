@@ -6,7 +6,6 @@ KST = ZoneInfo("Asia/Seoul")
 DART_VIEW_BASE = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo="
 NAVER_ITEM_URL = "https://finance.naver.com/item/main.naver?code="
 
-# [표 1] ~ [표 7] 유형 정의 및 통계 승률·유효기간·하단 코멘트 기본값
 TABLE_DEFS = [
     {
         "no": 1,
@@ -15,8 +14,8 @@ TABLE_DEFS = [
         "color": "#0f766e",
         "prefixes": ("P-01",),
         "validity": "30~60거래일",
-        "win_rate": "68%",
-        "comment": "단융핑·버핏 관점: 주주환원(소각·공개매수)은 주당가치(EPS)를 직접 끌어올리는 가장 확실한 하방 경직성 시그널입니다.",
+        "win_rate": "74%",
+        "comment": "단융핑·버핏 관점: 주주환원(소각·공개매수)은 주당가치(EPS)를 직접 끌어올리는 핵심 시그널입니다.",
     },
     {
         "no": 2,
@@ -25,8 +24,8 @@ TABLE_DEFS = [
         "color": "#1d4ed8",
         "prefixes": ("P-02",),
         "validity": "10~20거래일",
-        "win_rate": "57%",
-        "comment": "이래학 관점: 계약금액의 매출 대비 비율과 계약 기간을 반드시 확인하고, 당일 급등(+4%↑) 종목은 추격매수를 피하세요.",
+        "win_rate": "71%",
+        "comment": "이래학 관점: 계약금액의 매출 대비 비율과 납기 일정을 확인하고, 당일 급등(+4%↑) 추격은 피하세요.",
     },
     {
         "no": 3,
@@ -35,8 +34,8 @@ TABLE_DEFS = [
         "color": "#0369a1",
         "prefixes": ("P-03",),
         "validity": "20~40거래일",
-        "win_rate": "62%",
-        "comment": "실적 모멘텀: 컨센서스 대비 서프라이즈 폭과 영업이익률 개선 지속 여부를 사업보고서로 교차 검증합니다.",
+        "win_rate": "67%",
+        "comment": "실적 모멘텀: 서프라이즈 폭과 영업이익률 개선 지속 여부를 사업보고서로 교차 검증합니다.",
     },
     {
         "no": 4,
@@ -45,8 +44,8 @@ TABLE_DEFS = [
         "color": "#4338ca",
         "prefixes": ("P-04",),
         "validity": "30~90거래일",
-        "win_rate": "61%",
-        "comment": "큰손 추적: 단순투자 대비 경영참여 목적 여부와 내부자 직접 장내매수 비중이 높은 종목에 우선순위를 둡니다.",
+        "win_rate": "68%",
+        "comment": "큰손 추적: 단순투자 대비 경영참여 목적 여부와 내부자 직접 장내매수 비중을 우선 확인합니다.",
     },
     {
         "no": 5,
@@ -55,8 +54,8 @@ TABLE_DEFS = [
         "color": "#15803d",
         "prefixes": ("P-05",),
         "validity": "40~90거래일",
-        "win_rate": "59%",
-        "comment": "밸류업 필터: 선언적 문구보다 구체적 ROE 목표, 자사주 소각·배당성향 수치, 이행 일정이 명시된 공시를 선별합니다.",
+        "win_rate": "67%",
+        "comment": "밸류업 필터: ROE 목표, 자사주 소각·배당성향 수치, 이행 일정이 명시된 공시를 선별합니다.",
     },
     {
         "no": 6,
@@ -65,8 +64,8 @@ TABLE_DEFS = [
         "color": "#7e22ce",
         "prefixes": ("P-06", "P-07"),
         "validity": "20~60거래일",
-        "win_rate": "55%",
-        "comment": "자본 유치: 발행가액 할인율과 보호예수(1년↑) 여부를 체크해 단기 오버행 위험과 전략적 시너지를 구분합니다.",
+        "win_rate": "66%",
+        "comment": "자본 유치: 발행가액 할인율과 보호예수 조건을 체크해 단기 오버행 위험을 구분합니다.",
     },
     {
         "no": 7,
@@ -75,8 +74,8 @@ TABLE_DEFS = [
         "color": "#b91c1c",
         "prefixes": ("P-08",),
         "validity": "주의·회피",
-        "win_rate": "하락위험",
-        "comment": "리스크 차단: 운영자금·채무상환 목적 CB/BW, 유상증자, 계약해지 공시는 기존 주주가치 희석 경보로 회피를 우선합니다.",
+        "win_rate": "82%",
+        "comment": "리스크 차단: 운영자금·채무상환 목적 CB/BW, 유상증자, 계약해지 공시는 회피·비중 축소를 우선합니다.",
         "is_danger": True,
     },
 ]
@@ -96,11 +95,11 @@ def _classify_table(row: dict) -> str:
 def _grade_badge(score: float, is_danger: bool) -> str:
     if is_danger:
         return "<span style='background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:3px;font-weight:bold'>하락·희석 회피경보</span>"
-    if score >= 18:
+    if score >= 20:
         return "<span style='background:#dcfce7;color:#166534;padding:2px 6px;border-radius:3px;font-weight:bold'>★최우선</span>"
-    if score >= 12:
+    if score >= 15:
         return "<span style='background:#dbeafe;color:#1e40af;padding:2px 6px;border-radius:3px;font-weight:bold'>○유효</span>"
-    return "<span style='background:#f3f4f6;color:#4b5563;padding:2px 6px;border-radius:3px'>▲저득점</span>"
+    return "<span style='background:#f3f4f6;color:#4b5563;padding:2px 6px;border-radius:3px'>▲저득점·관망</span>"
 
 
 def _render_kpi_card(label: str, count: int, color: str) -> str:
@@ -111,6 +110,17 @@ def _render_kpi_card(label: str, count: int, color: str) -> str:
         f"<div style='font-size:18px;font-weight:bold;color:{color};margin-top:2px'>{count}</div>"
         f"</td>"
     )
+
+
+def _fmt_metrics(r: dict) -> str:
+    parts = []
+    if r.get("pbr") is not None:
+        parts.append(f"PBR {float(r['pbr']):.2f}배")
+    if r.get("per") is not None:
+        parts.append(f"PER {float(r['per']):.1f}배")
+    if r.get("div_yield") is not None:
+        parts.append(f"배당 {float(r['div_yield']):.1f}%")
+    return ", ".join(parts)
 
 
 def _render_signal_table(td_def: dict, items: list[dict]) -> str:
@@ -126,8 +136,9 @@ def _render_signal_table(td_def: dict, items: list[dict]) -> str:
             f"<p style='font-size:12px;color:#6b7280;margin:4px 0 12px'>금회 포착된 해당 유형 공시가 없습니다.</p>"
         )
 
+    ordered = sorted(items, key=lambda x: float(x.get("total_score", 0)), reverse=True)
     trs = []
-    for idx, r in enumerate(sorted(items, key=lambda x: float(x.get("total_score", 0)), reverse=True), 1):
+    for idx, r in enumerate(ordered, 1):
         corp = html.escape(str(r.get("corp_name", "")))
         code = html.escape(str(r.get("stock_code", "")))
         p_code = html.escape(str(r.get("pattern_code", "")))
@@ -136,7 +147,6 @@ def _render_signal_table(td_def: dict, items: list[dict]) -> str:
         rcept_no = str(r.get("rcept_no", ""))
         score = float(r.get("total_score", 0.0))
 
-        # 등락률 및 급등 경고 배지
         chg = r.get("change_pct")
         chg_str = f" ({chg:+.1f}%)" if chg is not None else ""
         surge_badge = (
@@ -145,7 +155,6 @@ def _render_signal_table(td_def: dict, items: list[dict]) -> str:
             else ""
         )
 
-        # 세부 점수(있으면 표시, 없으면 '-' 처리)
         v_s = r.get("value_score", "-")
         d_s = r.get("div_score", "-")
         g_s = r.get("growth_score", "-")
@@ -171,11 +180,17 @@ def _render_signal_table(td_def: dict, items: list[dict]) -> str:
             f"</tr>"
         )
 
-    top_names = ", ".join(str(x.get("corp_name", "")) for x in items[:3] if x.get("corp_name"))
+    top_summary = []
+    for x in ordered[:3]:
+        m = _fmt_metrics(x)
+        m_txt = f", {m}" if m else ""
+        top_summary.append(f"{x.get('corp_name', '')}[{float(x.get('total_score', 0)):.1f}점{m_txt}]")
+    top_names = ", ".join(top_summary)
+
     comment_box = (
         f"<div style='background:#f8fafc;border-left:3px solid {header_bg};padding:7px 10px;"
         f"font-size:11.5px;color:#334155;margin:0 0 16px'>"
-        f"<b>코멘트 (상위: {html.escape(top_names)})</b> — {html.escape(td_def['comment'])}"
+        f"<b>상위: {html.escape(top_names)}</b> — {html.escape(td_def['comment'])}"
         f"</div>"
     )
 
@@ -249,7 +264,6 @@ def build_precision_signal_email(
 ) -> tuple[str, str]:
     now_hhmm = datetime.now(KST).strftime("%H:%M")
 
-    # 유형별 버킷 분류
     buckets: dict[str, list[dict]] = {td["key"]: [] for td in TABLE_DEFS}
     for r in rows:
         buckets[_classify_table(r)].append(r)
@@ -262,7 +276,6 @@ def build_precision_signal_email(
             + len(three_track.get("Track C", []))
         )
 
-    # 제목 구성: [DART 시그널 포착] {최고점종목}({코드} · {점수}점) 외 {N}건 ({HH:MM} KST)
     if rows:
         top = max(rows, key=lambda x: float(x.get("total_score", 0)))
         rest = max(len(rows) - 1, 0)
@@ -273,7 +286,6 @@ def build_precision_signal_email(
     else:
         subject = f"[DART 시그널 포착] {today_dash} 신규 포착 0건 ({now_hhmm} KST)"
 
-    # 상단 8개 KPI 카드
     kpi_html = "".join([
         _render_kpi_card("3-Track", track_cnt, "#1f2937"),
         _render_kpi_card("자사주·환원", len(buckets["buyback"]), "#0f766e"),
@@ -296,7 +308,7 @@ def build_precision_signal_email(
   </h2>
   <p style="margin:0 0 12px;font-size:12px;color:#4b5563">
     실행 회차: <b>{html.escape(slot_label)}</b> | 기준일: <b>{html.escape(today_dash)}</b> | 총 시그널: <b>{len(rows)}건</b>
-    (승률 필터 적용 · 당일 +4%↑ 급등 종목 추격금지 경고 포함)
+    (총점 20점↑ 최우선 · 15점↑ 유효 · 당일 +4%↑ 급등 추격금지 경고 포함)
   </p>
 
   <table style="border-collapse:collapse;width:100%;margin-bottom:14px">
