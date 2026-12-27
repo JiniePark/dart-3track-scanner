@@ -223,7 +223,7 @@ def _render_table_0(three_track: dict | None) -> str:
     if not merged:
         return (
             "<h3 style='margin:22px 0 6px;padding:7px 10px;background:#1f2937;color:#fff;"
-            "border-radius:4px;font-size:13px'>[표 0] 최근 7일 3-Track 돌파군 (0건)</h3>"
+            "border-radius:4px;font-size:13px'>[표 0] 최근 3-Track 돌파군 (0건)</h3>"
             "<p style='font-size:12px;color:#6b7280'>금회 3-Track 기준점 통과 종목이 없습니다.</p>"
         )
     trs = []
@@ -245,7 +245,7 @@ def _render_table_0(three_track: dict | None) -> str:
         )
     return (
         f"<h3 style='margin:22px 0 6px;padding:7px 10px;background:#1f2937;color:#fff;"
-        f"border-radius:4px;font-size:13px'>[표 0] 최근 7일 3-Track 돌파군 ({len(merged)}건)</h3>"
+        f"border-radius:4px;font-size:13px'>[표 0] 최근 3-Track 돌파군 ({len(merged)}건)</h3>"
         f"<table style='border-collapse:collapse;width:100%;font-size:12px'>"
         f"<tr style='background:#f3f4f6'><th style='border:1px solid #e5e7eb;padding:6px'>순위</th>"
         f"<th style='border:1px solid #e5e7eb;padding:6px'>종목명</th>"
@@ -261,6 +261,7 @@ def build_precision_signal_email(
     three_track: dict | None,
     slot_label: str,
     today_dash: str,
+    prefix: str = "",
 ) -> tuple[str, str]:
     now_hhmm = datetime.now(KST).strftime("%H:%M")
 
@@ -280,11 +281,11 @@ def build_precision_signal_email(
         top = max(rows, key=lambda x: float(x.get("total_score", 0)))
         rest = max(len(rows) - 1, 0)
         subject = (
-            f"[DART 시그널 포착] {top.get('corp_name', '')}({top.get('stock_code', '')} · "
+            f"{prefix}[DART 시그널 포착] {top.get('corp_name', '')}({top.get('stock_code', '')} · "
             f"{float(top.get('total_score', 0)):.1f}점) 외 {rest}건 ({now_hhmm} KST)"
         )
     else:
-        subject = f"[DART 시그널 포착] {today_dash} 신규 포착 0건 ({now_hhmm} KST)"
+        subject = f"{prefix}[DART 시그널 포착] {today_dash} 신규 포착 0건 ({now_hhmm} KST)"
 
     kpi_html = "".join([
         _render_kpi_card("3-Track", track_cnt, "#1f2937"),
