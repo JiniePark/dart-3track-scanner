@@ -3123,5 +3123,15 @@
     "net_cash_eok": -4429.0,
     "equity_ok": true,
     "fs_tag": "2026_11014_CFS"
+  },
+  "347700": {
+    "evaluated_at": "2026-12-28",
+    "major_rt": 31.58,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 279.5,
+    "net_cash_eok": -2816.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
   }
 }

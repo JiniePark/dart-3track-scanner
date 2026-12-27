@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28 00:15:22",
+  "updated_at": "2026-12-28 08:58:06",
   "mode": "scheduled",
   "session": "morning",
   "scan_window": {
@@ -7,16 +7,92 @@
     "signal_bgn": "20261225",
     "end": "20261228"
   },
-  "today_raw_count": 0,
+  "today_raw_count": 9,
   "counts": {
-    "signals": 0,
+    "signals": 3,
     "urgent": 11,
     "track_a": 0,
     "track_b": 0,
     "track_c": 6,
     "track_total": 6
   },
-  "signals": [],
+  "signals": [
+    {
+      "stock_code": "100840",
+      "corp_name": "SNT에너지",
+      "report_nm": "단일판매ㆍ공급계약체결",
+      "flr_nm": "SNT에너지",
+      "rcept_dt": "20261228",
+      "rcept_no": "20261228800037",
+      "pattern_code": "P-02",
+      "pattern_label": "단일판매·공급계약",
+      "category": "BULLISH",
+      "signal_dir": "강한 상승",
+      "horizon": "T+1 ~ T+20",
+      "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+      "is_holding": false,
+      "price": 28500.0,
+      "chg_pct": 0.0,
+      "per": 7.6,
+      "pbr": 1.47,
+      "div_yield": 3.68,
+      "roe": null,
+      "value_pts": 5.5,
+      "div_pts": 6.6,
+      "growth_pts": 2.0,
+      "total_score": 14.1
+    },
+    {
+      "stock_code": "064350",
+      "corp_name": "현대로템",
+      "report_nm": "단일판매ㆍ공급계약체결",
+      "flr_nm": "현대로템",
+      "rcept_dt": "20261228",
+      "rcept_no": "20261228800027",
+      "pattern_code": "P-02",
+      "pattern_label": "단일판매·공급계약",
+      "category": "BULLISH",
+      "signal_dir": "강한 상승",
+      "horizon": "T+1 ~ T+20",
+      "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+      "is_holding": false,
+      "price": 73000.0,
+      "chg_pct": 0.0,
+      "per": 10.14,
+      "pbr": 2.23,
+      "div_yield": 0.82,
+      "roe": null,
+      "value_pts": 3.5,
+      "div_pts": 1.5,
+      "growth_pts": 2.0,
+      "total_score": 7.0
+    },
+    {
+      "stock_code": "347700",
+      "corp_name": "스피어",
+      "report_nm": "주식등의대량보유상황보고서(일반)",
+      "flr_nm": "최광수",
+      "rcept_dt": "20261228",
+      "rcept_no": "20261224000665",
+      "pattern_code": "P-05",
+      "pattern_label": "공개매수·5% 대량보유",
+      "category": "BULLISH",
+      "signal_dir": "상승",
+      "horizon": "T+1 ~ T+20",
+      "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+      "is_holding": false,
+      "price": 27100.0,
+      "chg_pct": 0.0,
+      "per": null,
+      "pbr": 9.73,
+      "div_yield": null,
+      "roe": null,
+      "value_pts": 0.5,
+      "div_pts": 0.0,
+      "growth_pts": 2.0,
+      "total_score": 2.5
+    }
+  ],
   "three_track": {
     "urgent": [
       {
@@ -160,7 +236,7 @@
         "rcept_no": "20261223000594"
       }
     ],
-    "evaluated_new": 2,
-    "cache_hits": 167
+    "evaluated_new": 1,
+    "cache_hits": 169
   }
 }
