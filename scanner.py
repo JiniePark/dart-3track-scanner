@@ -55,7 +55,6 @@ EVAL_CACHE_TTL_DAYS = 7
 MAX_WATCHLIST_SIZE = 30
 WATCHLIST_EXPIRE_DAYS = 45
 
-# 속도·API 한도 보호용 환경변수
 MAX_NEW_EVAL_PER_RUN = int(os.environ.get("MAX_NEW_EVAL_PER_RUN", "80"))
 MAX_SCAN_SECONDS = int(os.environ.get("MAX_SCAN_SECONDS", "420"))
 MAX_QUOTE_WORKERS = int(os.environ.get("MAX_QUOTE_WORKERS", "8"))
@@ -67,9 +66,6 @@ SLOT_LABELS = {
     "CLOSING": "장후 19:00",
 }
 
-# ---------------------------------------------------------------------------
-# P-01 ~ P-08 시그널 분류 규칙
-# ---------------------------------------------------------------------------
 SIGNAL_RULES = [
     ("P-08C", "BEARISH", "상폐·영업정지·불성실", ("상장폐지", "영업정지", "감사의견", "불성실공시법인")),
     ("P-08D", "BEARISH", "공급계약 해지", ("공급계약해지", "판매ㆍ공급계약해지", "단일판매ㆍ공급계약해지")),
@@ -93,15 +89,14 @@ URGENT_KEYWORDS = ("공개매수", "포괄적교환", "상장폐지", "기업가
 PEF_KEYWORDS = ("사모투자", "PEF", "파트너스", "인베스트먼트", "자산운용", "캐피탈", "펀드", "유한회사")
 
 
-# ---------------------------------------------------------------------------
-# JSON 및 날짜 유틸리티
-# ---------------------------------------------------------------------------
 def load_json(path: Path, default: Any) -> Any:
     if not path.exists():
         return default
     try:
-        with path.open("r", encoding="utf-8") as f:
-            return json.load(f)
+        raw = path.read_text(encoding="utf-8").strip()
+        if not raw:
+            return default
+        return json.loads(raw)
     except Exception as e:
         print(f"[WARN] JSON 로드 실패({path}): {e}", flush=True)
         return default
@@ -130,7 +125,7 @@ def resolve_slot(raw_slot: str | None) -> str:
 
 
 def is_weekend_kst(d: date) -> bool:
-    return d.weekday() >= 5  # 토(5), 일(6)
+    return d.weekday() >= 5
 
 
 def get_week_start_monday(d: date) -> date:
@@ -138,7 +133,6 @@ def get_week_start_monday(d: date) -> date:
 
 
 def get_business_lookback_start(end_date: date, business_days: int = 3) -> date:
-    """주말(토·일)을 제외하고 end_date 포함 기준 business_days 영업일 시작일을 반환."""
     cur = end_date
     counted = 0
     while True:
@@ -149,15 +143,7 @@ def get_business_lookback_start(end_date: date, business_days: int = 3) -> date:
         cur -= timedelta(days=1)
 
 
-def compute_query_windows(
-    now_date: date,
-    lookback_days: int | None = None,
-) -> dict[str, Any]:
-    """
-    - 주말(토·일): 해당 주 월요일 ~ 기준일 전체 공시 반영 (주간 일체)
-    - 평일(일간 집계): 직전 3영업일 흐름 중심 반영
-    - lookback_days 지정 시: 수동 재검증용으로 해당 일수 윈도우 적용
-    """
+def compute_query_windows(now_date: date, lookback_days: int | None = None) -> dict[str, Any]:
     weekend = is_weekend_kst(now_date)
     week_monday = get_week_start_monday(now_date)
     biz3_start = get_business_lookback_start(now_date, business_days=3)
@@ -186,9 +172,6 @@ def compute_query_windows(
     }
 
 
-# ---------------------------------------------------------------------------
-# OpenDART 공시 수집
-# ---------------------------------------------------------------------------
 def fetch_disclosures(bgn_de: str, end_de: str, max_pages: int = 50) -> tuple[list[dict], bool]:
     if not DART_API_KEY:
         print("[WARN] DART_API_KEY 미설정 -> 공시 조회 생략", flush=True)
@@ -196,49 +179,48 @@ def fetch_disclosures(bgn_de: str, end_de: str, max_pages: int = 50) -> tuple[li
 
     items: list[dict] = []
     quota_hit = False
-    session = requests.Session()
+    with requests.Session() as session:
+        for page in range(1, max_pages + 1):
+            params = {
+                "crtfc_key": DART_API_KEY,
+                "bgn_de": bgn_de,
+                "end_de": end_de,
+                "page_no": str(page),
+                "page_count": "100",
+                "last_reprt_at": "N",
+            }
+            try:
+                resp = session.get(DART_LIST_URL, params=params, timeout=15)
+                data = resp.json()
+            except Exception as e:
+                print(f"[WARN] DART list.json 요청 실패(page={page}): {e}", flush=True)
+                break
 
-    for page in range(1, max_pages + 1):
-        params = {
-            "crtfc_key": DART_API_KEY,
-            "bgn_de": bgn_de,
-            "end_de": end_de,
-            "page_no": str(page),
-            "page_count": "100",
-            "last_reprt_at": "N",
-        }
-        try:
-            resp = session.get(DART_LIST_URL, params=params, timeout=15)
-            data = resp.json()
-        except Exception as e:
-            print(f"[WARN] DART list.json 요청 실패(page={page}): {e}", flush=True)
-            break
+            status = str(data.get("status", ""))
+            if status == "013":
+                break
+            if status == "020":
+                quota_hit = True
+                print("[WARN] OpenDART 일일 요청 한도 초과(status=020)", flush=True)
+                break
+            if status != "000":
+                print(f"[WARN] OpenDART 응답 오류(status={status}): {data.get('message')}", flush=True)
+                break
 
-        status = str(data.get("status", ""))
-        if status == "013":
-            break
-        if status == "020":
-            quota_hit = True
-            print("[WARN] OpenDART 일일 요청 한도 초과(status=020)", flush=True)
-            break
-        if status != "000":
-            print(f"[WARN] OpenDART 응답 오류(status={status}): {data.get('message')}", flush=True)
-            break
+            batch = data.get("list", [])
+            if not batch:
+                break
 
-        batch = data.get("list", [])
-        if not batch:
-            break
+            for row in batch:
+                stock_code = str(row.get("stock_code", "") or "").strip()
+                corp_cls = str(row.get("corp_cls", "") or "").strip()
+                if stock_code and corp_cls in ("Y", "K"):
+                    items.append(row)
 
-        for row in batch:
-            stock_code = str(row.get("stock_code", "") or "").strip()
-            corp_cls = str(row.get("corp_cls", "") or "").strip()
-            if stock_code and corp_cls in ("Y", "K"):
-                items.append(row)
-
-        total_page = int(data.get("total_page", page) or page)
-        if page >= total_page:
-            break
-        time.sleep(0.05)
+            total_page = int(data.get("total_page", page) or page)
+            if page >= total_page:
+                break
+            time.sleep(0.05)
 
     dedup: dict[str, dict] = {}
     for it in items:
@@ -249,16 +231,14 @@ def fetch_disclosures(bgn_de: str, end_de: str, max_pages: int = 50) -> tuple[li
     return sorted(dedup.values(), key=lambda x: x.get("rcept_no", ""), reverse=True), quota_hit
 
 
-# ---------------------------------------------------------------------------
-# 시세/투자지표 병렬 조회 (네이버 금융)
-# ---------------------------------------------------------------------------
-def fetch_naver_quote(stock_code: str) -> dict[str, Any]:
+def fetch_naver_quote(stock_code: str, session: requests.Session | None = None) -> dict[str, Any]:
     out = {"price": None, "change_pct": None, "pbr": None, "per": None, "div_yield": None}
     if not stock_code:
         return out
+    client = session or requests
     try:
         url = f"{NAVER_ITEM_URL}{stock_code}"
-        resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=4)
+        resp = client.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=4)
         if resp.status_code != 200:
             return out
         text = resp.text
@@ -299,8 +279,8 @@ def fetch_quotes_parallel(codes: list[str]) -> dict[str, dict[str, Any]]:
         return {}
     result: dict[str, dict[str, Any]] = {}
     workers = min(MAX_QUOTE_WORKERS, len(unique_codes))
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        futures = {ex.submit(fetch_naver_quote, c): c for c in unique_codes}
+    with requests.Session() as session, ThreadPoolExecutor(max_workers=workers) as ex:
+        futures = {ex.submit(fetch_naver_quote, c, session): c for c in unique_codes}
         for fut in as_completed(futures):
             code = futures[fut]
             try:
@@ -310,9 +290,6 @@ def fetch_quotes_parallel(codes: list[str]) -> dict[str, dict[str, Any]]:
     return result
 
 
-# ---------------------------------------------------------------------------
-# 시그널 분류 및 점수 계산
-# ---------------------------------------------------------------------------
 def classify_signal(report_nm: str) -> tuple[str, str, str] | None:
     norm = normalize_text(report_nm)
     for code, cat, label, keywords in SIGNAL_RULES:
@@ -421,9 +398,6 @@ def build_signal_rows(
     return rows
 
 
-# ---------------------------------------------------------------------------
-# 3-Track 정량 평가 및 최적화 캐시
-# ---------------------------------------------------------------------------
 def is_cache_fresh(entry: dict, today_dash: str) -> bool:
     ev_at = str(entry.get("evaluated_at", "")).strip()
     if not ev_at:
@@ -449,7 +423,6 @@ def _to_float(val: Any) -> float | None:
 
 
 def evaluate_corp_financials(dart: Any, corp_code: str) -> dict[str, Any]:
-    """속도 최적화: 3분기(11014) -> 사업보고서(11011) 순으로 당해/전년 연결·별도 조회."""
     info = {
         "debt_ratio": None,
         "net_cash_eok": None,
@@ -571,7 +544,10 @@ def run_three_track_scan(
         if rcept_no in seen_urgent:
             continue
         seen_urgent.add(rcept_no)
-        badge = "긴급 투자검토" if ("공개매수" in norm or "포괄적교환" in norm) else ("철회·주의" if "상장폐지" in norm else "보류·검증")
+        badge = (
+            "긴급 투자검토" if ("공개매수" in norm or "포괄적교환" in norm)
+            else ("철회·주의" if "상장폐지" in norm else "보류·검증")
+        )
         results["urgent"].append({
             "corp_name": str(d.get("corp_name", "")).strip(),
             "stock_code": str(d.get("stock_code", "")).strip(),
@@ -676,9 +652,6 @@ def run_three_track_scan(
     return results
 
 
-# ---------------------------------------------------------------------------
-# Watchlist 자동 갱신
-# ---------------------------------------------------------------------------
 def update_watchlist(three_track: dict[str, Any], today_dash: str) -> dict[str, int]:
     wl_data = load_json(WATCHLIST_PATH, [])
     wl_list = wl_data.get("items", []) if isinstance(wl_data, dict) else (wl_data if isinstance(wl_data, list) else [])
@@ -724,9 +697,6 @@ def update_watchlist(three_track: dict[str, Any], today_dash: str) -> dict[str, 
     return stats
 
 
-# ---------------------------------------------------------------------------
-# 기존 3-Track 브리핑 HTML (CLOSING 전용)
-# ---------------------------------------------------------------------------
 def build_track_section_html(title: str, bg_color: str, rows: list[dict], is_urgent: bool = False) -> str:
     if not rows:
         return (
@@ -738,9 +708,9 @@ def build_track_section_html(title: str, bg_color: str, rows: list[dict], is_urg
     for r in rows:
         text_col = html.escape(str(r.get("desc", "") if is_urgent else f"{r.get('report_nm', '')} | {r.get('summary', '')}"))
         tag_col = html.escape(str(r.get("badge", "") if is_urgent else "기준점 통과"))
-        code = html.escape(str(r.get("stock_code", "")))
+        code = "".join(ch for ch in str(r.get("stock_code", "")) if ch.isalnum())
         corp = html.escape(str(r.get("corp_name", "")))
-        rcept_no = str(r.get("rcept_no", ""))
+        rcept_no = "".join(ch for ch in str(r.get("rcept_no", "")) if ch.isalnum())
         rcept_dt = html.escape(str(r.get("rcept_dt", "-")))
         trs.append(
             f"<tr>"
@@ -777,16 +747,18 @@ def build_html_report(
         per_str = f"{r['per']:.1f}" if r.get("per") is not None else "-"
         dy_str = f"{r['div_yield']:.2f}%" if r.get("div_yield") is not None else "-"
         hold_badge = " <b>[WL]</b>" if r.get("is_holding") else ""
+        code = "".join(ch for ch in str(r.get("stock_code", "")) if ch.isalnum())
+        rcept_no = "".join(ch for ch in str(r.get("rcept_no", "")) if ch.isalnum())
         trs.append(
             f"<tr>"
-            f"<td><a href='{NAVER_ITEM_URL}{r['stock_code']}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{html.escape(r['corp_name'])}({r['stock_code']})</a>{hold_badge}</td>"
-            f"<td style='color:#7e22ce;font-weight:bold'>[{r['pattern_code']}] {html.escape(r['pattern_label'])}</td>"
+            f"<td><a href='{NAVER_ITEM_URL}{code}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{html.escape(r['corp_name'])}({code})</a>{hold_badge}</td>"
+            f"<td style='color:#7e22ce;font-weight:bold'>[{html.escape(r['pattern_code'])}] {html.escape(r['pattern_label'])}</td>"
             f"<td style='color:{c};font-weight:bold'>{html.escape(r['signal_dir'])}</td>"
             f"<td style='color:#1d4ed8;font-weight:bold;text-align:right'>{r['total_score']:.1f} / 30</td>"
             f"<td style='text-align:right'>{price_str}</td>"
             f"<td style='text-align:center'>{pbr_str} / {per_str} / {dy_str}</td>"
-            f"<td style='text-align:center'>{r.get('rcept_dt', '-')}</td>"
-            f"<td><a href='{DART_VIEW_BASE}{r['rcept_no']}' style='color:#111827'>{html.escape(r['report_nm'])}</a></td>"
+            f"<td style='text-align:center'>{html.escape(str(r.get('rcept_dt', '-')))}</td>"
+            f"<td><a href='{DART_VIEW_BASE}{rcept_no}' style='color:#111827'>{html.escape(r['report_nm'])}</a></td>"
             f"</tr>"
         )
     sig_table = "\n".join(trs) if trs else "<tr><td colspan='8'>포착된 시그널 공시가 없습니다.</td></tr>"
@@ -824,24 +796,26 @@ def build_html_report(
 </body></html>"""
 
 
-# ---------------------------------------------------------------------------
-# 네이버 SMTP 메일 발송
-# ---------------------------------------------------------------------------
 def send_email(subject: str, html_body: str) -> bool:
     if not NAVER_USER or not NAVER_PW:
         print("[WARN] NAVER_USER 또는 NAVER_PW 미설정 -> 메일 발송 생략", flush=True)
         return False
 
+    recipients = [addr.strip() for addr in TO_EMAIL.split(",") if addr.strip()]
+    if not recipients:
+        print("[WARN] TO_EMAIL 비어 있음 -> 메일 발송 생략", flush=True)
+        return False
+
     msg = MIMEMultipart("alternative")
     msg["Subject"] = Header(subject, "utf-8")
     msg["From"] = NAVER_USER
-    msg["To"] = TO_EMAIL
+    msg["To"] = ", ".join(recipients)
     msg.attach(MIMEText(html_body, "html", "utf-8"))
 
     try:
         with smtplib.SMTP_SSL("smtp.naver.com", 465, timeout=25) as server:
             server.login(NAVER_USER, NAVER_PW)
-            server.sendmail(NAVER_USER, TO_EMAIL, msg.as_string())
+            server.sendmail(NAVER_USER, recipients, msg.as_string())
         print(f"[INFO] 메일 발송 완료: {subject}", flush=True)
         return True
     except Exception as e:
@@ -849,9 +823,6 @@ def send_email(subject: str, html_body: str) -> bool:
         return False
 
 
-# ---------------------------------------------------------------------------
-# 메인 실행
-# ---------------------------------------------------------------------------
 def main() -> None:
     t_main = time.time()
     parser = argparse.ArgumentParser()
@@ -944,7 +915,6 @@ def main() -> None:
         else f"3영업일 흐름({sig_bgn}~{today_ymd})"
     )
 
-    # 1) 모든 정기 회차: 12/23 PDF 양식 [DART 시그널 포착] 메일 발송
     sig_subject, sig_html = build_precision_signal_email(
         rows=rows,
         three_track=three_track,
@@ -954,7 +924,6 @@ def main() -> None:
     )
     send_email(sig_subject, sig_html)
 
-    # 2) 장 마감(CLOSING) 때만 기존 [DART 3-Track] 브리핑 추가 발송
     if run_slot == "CLOSING":
         holiday_note = " (당일 공시 0건 · 휴장일/주말)" if today_cnt == 0 else ""
         window_note = (
