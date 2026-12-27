@@ -5,8 +5,9 @@ on:
     # 1) 정기 브리핑: 08:30 KST (UTC 23:30 일~목) & 19:30 KST (UTC 10:30 월~금)
     - cron: '30 23 * * 0-4'
     - cron: '30 10 * * 1-5'
-    # 2) 수시 감시: 평일 07:00~18:30 KST 30분 간격 (더 아끼려면 */30 대신 0 으로 변경)
-    - cron: '*/30 22-23 * * 0-4'
+    # 2) 수시 감시: 07:00, 07:30, 08:00 KST & 09:00~18:30 KST (08:30 중복 제거)
+    - cron: '*/30 22 * * 0-4'
+    - cron: '0 23 * * 0-4'
     - cron: '*/30 0-9 * * 1-5'
   workflow_dispatch:
     inputs:
@@ -20,7 +21,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   run-3track-scanner:
@@ -35,7 +36,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          # cache: 'pip'         # 계속 멈추면 이 줄은 주석 처리하거나 제거
 
       - name: Install dependencies
         run: pip install -r requirements.txt
@@ -55,12 +55,17 @@ jobs:
             MODE="realtime"
           fi
           echo "Running scanner in mode: $MODE"
-          python scanner.py --mode "$MODE"
+          python -u scanner.py --mode "$MODE"
 
       - name: Commit Alerted State, Latest Candidates & Watchlist
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add cache/alerted_rcept_nos.json cache/latest_candidates.json data/watchlist.json || true
-          git diff --staged --quiet || git commit -m "chore: update alerted_rcept_nos, latest_candidates, and watchlist [skip ci]"
-          git push || true
+          for f in cache/alerted_rcept_nos.json cache/latest_candidates.json data/watchlist.json; do
+            [ -f "$f" ] && git add "$f"
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update alerted_rcept_nos, latest_candidates, and watchlist [skip ci]"
+            git pull --rebase origin main || { git rebase --abort || true; echo "::warning::rebase conflict on push"; exit 0; }
+            git push origin main
+          fi
