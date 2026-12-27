@@ -16,7 +16,7 @@ TABLE_DEFS: list[dict[str, Any]] = [
         "prefixes": ("P-01",),
         "validity": "30~60거래일",
         "win_rate": "74%",
-        "comment": "단융핑·버핏 관점: 주주환원(소각·공개매수)은 주당가치(EPS)를 직접 끌어올리는 핵심 시그널입니다.",
+        "comment": "주주환원(소각·공개매수)은 주당가치(EPS)를 직접 끌어올리는 핵심 시그널입니다.",
     },
     {
         "no": 2,
@@ -26,7 +26,7 @@ TABLE_DEFS: list[dict[str, Any]] = [
         "prefixes": ("P-02",),
         "validity": "10~20거래일",
         "win_rate": "71%",
-        "comment": "이래학 관점: 계약금액의 매출 대비 비율과 납기 일정을 확인하고, 당일 급등(+4%↑) 추격은 피하세요.",
+        "comment": "계약금액의 매출 대비 비율과 납기 일정을 확인하고, 당일 급등(+4%↑) 추격은 피하세요.",
     },
     {
         "no": 3,
@@ -36,7 +36,7 @@ TABLE_DEFS: list[dict[str, Any]] = [
         "prefixes": ("P-03",),
         "validity": "20~40거래일",
         "win_rate": "67%",
-        "comment": "실적 모멘텀: 서프라이즈 폭과 영업이익률 개선 지속 여부를 사업보고서로 교차 검증합니다.",
+        "comment": "서프라이즈 폭과 영업이익률 개선 지속 여부를 사업보고서로 교차 검증합니다.",
     },
     {
         "no": 4,
@@ -46,7 +46,7 @@ TABLE_DEFS: list[dict[str, Any]] = [
         "prefixes": ("P-04",),
         "validity": "30~90거래일",
         "win_rate": "68%",
-        "comment": "큰손 추적: 단순투자 대비 경영참여 목적 여부와 내부자 직접 장내매수 비중을 우선 확인합니다.",
+        "comment": "단순투자 대비 경영참여 목적 여부와 내부자 직접 장내매수 비중을 우선 확인합니다.",
     },
     {
         "no": 5,
@@ -56,7 +56,7 @@ TABLE_DEFS: list[dict[str, Any]] = [
         "prefixes": ("P-05",),
         "validity": "40~90거래일",
         "win_rate": "67%",
-        "comment": "밸류업 필터: ROE 목표, 자사주 소각·배당성향 수치, 이행 일정이 명시된 공시를 선별합니다.",
+        "comment": "ROE 목표, 자사주 소각·배당성향 수치, 이행 일정이 명시된 공시를 선별합니다.",
     },
     {
         "no": 6,
@@ -66,7 +66,7 @@ TABLE_DEFS: list[dict[str, Any]] = [
         "prefixes": ("P-06", "P-07"),
         "validity": "20~60거래일",
         "win_rate": "66%",
-        "comment": "자본 유치: 발행가액 할인율과 보호예수 조건을 체크해 단기 오버행 위험을 구분합니다.",
+        "comment": "발행가액 할인율과 보호예수 조건을 체크해 단기 오버행 위험을 구분합니다.",
     },
     {
         "no": 7,
@@ -76,7 +76,7 @@ TABLE_DEFS: list[dict[str, Any]] = [
         "prefixes": ("P-08",),
         "validity": "주의·회피",
         "win_rate": "82%",
-        "comment": "리스크 차단: 운영자금·채무상환 목적 CB/BW, 유상증자, 계약해지 공시는 회피·비중 축소를 우선합니다.",
+        "comment": "운영자금·채무상환 목적 CB/BW, 유상증자, 계약해지 공시는 회피·비중 축소를 우선합니다.",
         "is_danger": True,
     },
 ]
@@ -138,9 +138,12 @@ def _fmt_metrics(r: dict[str, Any]) -> str:
 
 def _stock_link(corp: str, code: str) -> str:
     esc_corp = html.escape(corp)
-    esc_code = html.escape(code)
-    if code:
-        return f"<a href='{NAVER_ITEM_URL}{esc_code}' style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{esc_corp}({esc_code})</a>"
+    clean_code = "".join(ch for ch in code if ch.isalnum())
+    if clean_code:
+        return (
+            f"<a href='{NAVER_ITEM_URL}{clean_code}' "
+            f"style='color:#1d4ed8;font-weight:bold;text-decoration:none'>{esc_corp}({clean_code})</a>"
+        )
     return f"<span style='color:#1d4ed8;font-weight:bold'>{esc_corp}</span>"
 
 
