@@ -1,18 +1,23 @@
-name: Step 4 - Final Execution Gate
+name: Step 4 - Execution Gate
 
 on:
   workflow_run:
-    workflows: ["Step 3 - Volatility & Path Backtest"]
-    types: [completed]
+    workflows: ["Step 3 - Backtest Path Analyzer"]
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: step4-execution-gate
+  cancel-in-progress: false
+
 jobs:
   run-step4-execution-gate:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,15 +30,37 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install pandas
+          pip install requests pandas
 
       - name: Run Step 4 Execution Gate
-        run: python prob_engine/execution_gate.py
+        run: python -u prob_engine/execution_gate.py
 
-      - name: Commit Final Order Sheet & Plan
+      - name: Commit Updated Execution Gate Output
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/prob_ledger/step4_order_sheet.csv data/prob_ledger/step4_execution_plan.md || true
-          git diff --staged --quiet || git commit -m "chore: auto-update step4 execution gate [skip ci]"
-          git push || true
+          for path in data/prob_ledger/ reports/prob/; do
+            if [ -d "$path" ]; then
+              git add "$path"
+            fi
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: auto-update step4 execution gate [skip ci]"
+            for i in 1 2; do
+              if git pull --rebase --autostash origin HEAD; then
+                if git push; then
+                  break
+                fi
+              else
+                git rebase --abort 2>/dev/null || true
+                echo "::warning::rebase conflict on step4 push"
+                exit 0
+              fi
+              if [ "$i" -eq 2 ]; then
+                echo "::warning::step4 git push failed after retry"
+                exit 0
+              fi
+              sleep 3
+            done
+          fi
