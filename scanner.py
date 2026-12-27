@@ -557,7 +557,12 @@ def run_three_track_scan(
     for sc, d in candidate_map.items():
         corp_code = str(d.get("corp_code", "")).strip()
         cached = eval_cache.get(sc)
-        if isinstance(cached, dict) and is_cache_fresh(cached, today_dash):
+        # 구버전 캐시("data" 키 없음)와 충돌하지 않도록 안전하게 검증 후 재평가
+        if (
+            isinstance(cached, dict)
+            and is_cache_fresh(cached, today_dash)
+            and isinstance(cached.get("data"), dict)
+        ):
             fin = cached["data"]
             results["cache_hits"] += 1
         else:
