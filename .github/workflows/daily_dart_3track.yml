@@ -1,37 +1,29 @@
-name: DART 3-Track & Real-time Signal Scanner
+name: Daily DART Signal 3x Mailer (Naver)
 
 on:
   schedule:
-    # 1) 정기 브리핑: 08:30 KST (UTC 23:30 일~목) & 19:30 KST (UTC 10:30 월~금)
-    - cron: '30 23 * * 0-4'
-    - cron: '30 10 * * 1-5'
-    # 2) 수시 감시: 07:00, 07:30, 08:00 KST & 09:00~18:30 KST (08:30 중복 제거)
-    - cron: '*/30 22 * * 0-4'
-    - cron: '0 23 * * 0-4'
-    - cron: '*/30 0-9 * * 1-5'
+    # 1) 오전 장전: KST 08:05 (일~목 23:05 UTC -> 월~금 08:05 KST)
+    - cron: '5 23 * * 0-4'
+    # 2) 오후 1시 이후: KST 13:10 (월~금 04:10 UTC)
+    - cron: '10 4 * * 1-5'
+    # 3) 장마감 후 오후 7시경: KST 19:00 (월~금 10:00 UTC)
+    - cron: '0 10 * * 1-5'
   workflow_dispatch:
     inputs:
-      mode:
-        description: '실행 모드 선택 (realtime: 수시 즉시포착 / scheduled: 정기 3-Track 브리핑)'
-        required: true
+      slot:
+        description: '실행 회차 (AUTO, MORNING, AFTERNOON, CLOSING)'
+        required: false
+        default: 'AUTO'
         type: choice
-        default: 'scheduled'
         options:
-          - scheduled
-          - realtime
-
-permissions:
-  contents: write
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+          - AUTO
+          - MORNING
+          - AFTERNOON
+          - CLOSING
 
 jobs:
   run-3track-scanner:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,56 +31,35 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Run DART Scanner (Realtime or Scheduled)
+      - name: Resolve KST run slot
+        id: slot
+        run: |
+          INPUT_SLOT="${{ inputs.slot }}"
+          if [ -n "$INPUT_SLOT" ] && [ "$INPUT_SLOT" != "AUTO" ]; then
+            echo "slot=$INPUT_SLOT" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          HOUR_KST=$(TZ=Asia/Seoul date +%H)
+          if [ "$HOUR_KST" -lt 11 ]; then
+            echo "slot=MORNING" >> "$GITHUB_OUTPUT"
+          elif [ "$HOUR_KST" -lt 16 ]; then
+            echo "slot=AFTERNOON" >> "$GITHUB_OUTPUT"
+          else
+            echo "slot=CLOSING" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run 3-Track DART Scanner & Send Naver Mail
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           NAVER_USER: ${{ secrets.NAVER_USER }}
           NAVER_PW: ${{ secrets.NAVER_PW }}
           TO_EMAIL: ${{ secrets.TO_EMAIL }}
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_SCHEDULE: ${{ github.event.schedule }}
-          INPUT_MODE: ${{ github.event.inputs.mode }}
-        run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            MODE="$INPUT_MODE"
-          elif [ "$EVENT_SCHEDULE" = "30 23 * * 0-4" ] || [ "$EVENT_SCHEDULE" = "30 10 * * 1-5" ]; then
-            MODE="scheduled"
-          else
-            MODE="realtime"
-          fi
-          echo "Running scanner in mode: $MODE"
-          python -u scanner.py --mode "$MODE"
-
-      - name: Commit Alerted State, Latest Candidates, Eval Cache & Watchlist
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          for f in cache/alerted_rcept_nos.json cache/latest_candidates.json cache/corp_eval_cache.json data/watchlist.json; do
-            if [ -f "$f" ]; then
-              git add "$f"
-            fi
-          done
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: update alerted_rcept_nos, latest_candidates, corp_eval_cache, and watchlist [skip ci]"
-            for i in 1 2; do
-              if git pull --rebase origin main; then
-                if git push origin main; then
-                  break
-                fi
-              else
-                git rebase --abort 2>/dev/null || true
-                echo "::warning::rebase conflict on push"
-                exit 0
-              fi
-              if [ "$i" -eq 2 ]; then
-                echo "::warning::git push failed after retry"
-                exit 0
-              fi
-              sleep 3
-            done
-          fi
+          RUN_SLOT: ${{ steps.slot.outputs.slot }}
+        run: python scanner.py
