@@ -46,6 +46,12 @@ ALERT_KEEP_DAYS = 7
 EVAL_CACHE_TTL_DAYS = 14
 MORNING_MAX_NEW_EVAL = 15
 
+SLOT_CONFIG = {
+    "MORNING": ("morning", "장전 08:05"),
+    "AFTERNOON": ("afternoon", "오후 13:10"),
+    "CLOSING": ("evening", "장후 19:00"),
+}
+
 DEFAULT_CRITERIA = {
     "daily_scan_days": 7,
     "max_corps_to_evaluate": 80,
@@ -214,6 +220,18 @@ def to_num(v) -> float:
 
 def norm_acct_name(name) -> str:
     return re.sub(r"\s+", "", str(name or "")).strip()
+
+
+def resolve_slot_info(raw_slot: str, now_kst: datetime) -> tuple[str, str, bool]:
+    slot = (raw_slot or "AUTO").strip().upper()
+    if slot in SLOT_CONFIG:
+        session_key, label = SLOT_CONFIG[slot]
+        return session_key, label, session_key == "morning"
+    if now_kst.hour < 11:
+        return SLOT_CONFIG["MORNING"][0], SLOT_CONFIG["MORNING"][1], True
+    if now_kst.hour < 16:
+        return SLOT_CONFIG["AFTERNOON"][0], SLOT_CONFIG["AFTERNOON"][1], False
+    return SLOT_CONFIG["CLOSING"][0], SLOT_CONFIG["CLOSING"][1], False
 
 
 def load_criteria() -> dict:
@@ -439,7 +457,6 @@ def match_disclosures(
         if not matched_pat:
             continue
 
-        # P-05 대량보유 노이즈 필터 (약식·공모자산운용사 제외)
         if matched_pat["code"] == "P-05" and "대량보유" in rnm:
             if exclude_simple and "약식" in rnm:
                 continue
@@ -485,7 +502,6 @@ def enrich_and_score(hits: list[dict]) -> list[dict]:
     with ThreadPoolExecutor(max_workers=8) as ex:
         enriched = list(ex.map(_worker, hits))
 
-    # BEARISH 경보를 최상단에 고정, 이후 BULLISH -> CONTEXT 순, 점수 내림차순
     cat_rank = {"BEARISH": 2, "BULLISH": 1, "CONTEXT": 0}
     enriched.sort(key=lambda x: (cat_rank.get(x["category"], 0), x["total_score"]), reverse=True)
     return enriched
@@ -558,7 +574,6 @@ def get_major_shareholder_pct(dart_client, code: str, periods: list[tuple[int, s
 
 
 def extract_bs_metrics(dart_client, code: str, periods: list[tuple[int, str]]) -> tuple[float, float, str]:
-    """BS 시트 기준 부채비율(%) 및 순현금(억) 중복 없는 정밀 추출"""
     debt_exact = {
         "단기차입금", "유동성장기차입금", "유동성장기부채",
         "유동성사채", "유동성전환사채", "유동성신주인수권부사채",
@@ -585,7 +600,6 @@ def extract_bs_metrics(dart_client, code: str, periods: list[tuple[int, str]]) -
                 continue
             bs["_norm"] = bs["account_nm"].map(norm_acct_name)
 
-            # 동일 계정명 중복 방지를 위해 첫 유효값 보관
             acct_map: dict[str, float] = {}
             for _, row in bs.iterrows():
                 nm = row["_norm"]
@@ -602,14 +616,12 @@ def extract_bs_metrics(dart_client, code: str, periods: list[tuple[int, str]]) -
             if equity <= 0:
                 continue
 
-            # 현금및현금성자산 + 단기금융상품/자산(둘 다 있으면 단기금융상품 우선)
             cash = acct_map.get("현금및현금성자산", 0.0)
             st_fin = acct_map.get("단기금융상품", 0.0)
             if st_fin == 0.0:
                 st_fin = acct_map.get("단기금융자산", 0.0)
             total_cash = cash + st_fin
 
-            # 유동성장기부채 vs 유동성장기차입금/유동성사채 중복 합산 방지
             has_curr_lt_detail = any(k in acct_map for k in ("유동성장기차입금", "유동성사채"))
             interest_debt = 0.0
             for nm, amt in acct_map.items():
@@ -730,7 +742,6 @@ def run_three_track_scan(
         if not rcp or "스팩" in cname:
             continue
 
-        # [긴급] 시장 전체 공개매수·상장폐지·포괄적교환·밸류업
         if any(k in rnm for k in ("공개매수", "상장폐지", "포괄적교환", "기업가치제고")) and rcp not in seen_urgent:
             seen_urgent.add(rcp)
             badge, desc = classify_urgent_action(rnm, flr_nm)
@@ -743,7 +754,6 @@ def run_three_track_scan(
                 "rcept_no": rcp,
             })
 
-        # [Track A/B/C] 트리거 공시 선별
         if not any(k in rnm for k in ("대량보유", "자기주식", "소유상황", "기업가치제고")):
             continue
         if excl_simple and ("대량보유" in rnm) and ("약식" in rnm):
@@ -751,7 +761,6 @@ def run_three_track_scan(
         if ("대량보유" in rnm) and any(ex in flr_nm for ex in excl_funds):
             continue
 
-        # 캐시 조회 (5% 대량보유 신규 공시 시 지분율만 재평가)
         cached = eval_cache.get(code)
         has_fresh_cache = isinstance(cached, dict) and is_cache_fresh(cached, today_dash)
         force_m5_refresh = "대량보유" in rnm
@@ -910,7 +919,7 @@ def build_html_report(
 
     return f"""
     <html><body style="font-family:'Malgun Gothic',Arial,sans-serif;color:#111827;max-width:1040px">
-      <h2 style="color:#0f2747;border-bottom:2px solid #0f2747;padding-bottom:6px">[DART 3-Track 스캐너] {today_dash} ({mode_label})</h2>
+      <h2 style="color:#0f2747;border-bottom:2px solid #0f2747;padding-bottom:6px">[DART 시그널 포착] {today_dash} ({mode_label})</h2>
       <p style="font-size:13px">{window_note}</p>
       <p style="font-size:13px">
         시그널 포착 <b>{len(rows)}건</b> |
@@ -948,13 +957,14 @@ def send_email(subject: str, html_body: str) -> None:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["realtime", "scheduled"], default="scheduled")
+    parser.add_argument("--slot", choices=["AUTO", "MORNING", "AFTERNOON", "CLOSING"], default="AUTO")
     args = parser.parse_args()
 
     now_kst = datetime.now(KST)
     today_str = now_kst.strftime("%Y%m%d")
     today_dash = now_kst.strftime("%Y-%m-%d")
     is_realtime = args.mode == "realtime"
-    is_morning = now_kst.hour < 12
+    session_key, slot_label, is_morning = resolve_slot_info(args.slot, now_kst)
 
     criteria = load_criteria()
     watchlist_codes = get_watchlist_codes_safe()
@@ -967,13 +977,12 @@ def main():
     else:
         track_days = int(criteria.get("daily_scan_days", 7))
         fetch_bgn_str = (now_kst - timedelta(days=track_days)).strftime("%Y%m%d")
-        # 주말/연휴 포함 직전 2~3일치 시그널만 기본 스캔
         sig_days = 3 if now_kst.weekday() == 0 else 2
         signal_bgn_str = (now_kst - timedelta(days=sig_days)).strftime("%Y%m%d")
 
     raw_list, quota_hit = fetch_dart_list(fetch_bgn_str, today_str, max_pages=40)
     today_raw_cnt = sum(1 for d in raw_list if str(d.get("rcept_dt") or "") == today_str)
-    print(f"[INFO] OpenDART 조회({fetch_bgn_str}~{today_str}) 총 {len(raw_list)}건 | 당일 {today_raw_cnt}건 | quota_hit={quota_hit}")
+    print(f"[INFO] OpenDART 조회({fetch_bgn_str}~{today_str}) 총 {len(raw_list)}건 | 당일 {today_raw_cnt}건 | slot={slot_label} | quota_hit={quota_hit}")
 
     hits, new_rcept_nos = match_disclosures(
         raw_list,
@@ -990,7 +999,6 @@ def main():
 
     all_scored_rows = enrich_and_score(hits)
 
-    # Watchlist(data/watchlist.json) 자동 누적은 BULLISH(상승 전망)만 전달
     wl_candidates = [
         {
             "stock_code": row.get("stock_code"),
@@ -1021,7 +1029,8 @@ def main():
             {
                 "updated_at": now_kst.strftime("%Y-%m-%d %H:%M:%S"),
                 "mode": args.mode,
-                "session": "morning" if is_morning else "evening",
+                "session": session_key,
+                "slot_label": slot_label,
                 "scan_window": {"fetch_bgn": fetch_bgn_str, "signal_bgn": signal_bgn_str, "end": today_str},
                 "today_raw_count": today_raw_cnt,
                 "counts": {
@@ -1041,18 +1050,17 @@ def main():
 
     if is_realtime:
         mode_label = "실시간 수시"
-        subject = f"[DART 3-Track 실시간 수시] {today_dash} 신규 {len(all_scored_rows)}건"
+        subject = f"[DART 시그널 포착] {today_dash} 실시간 신규 {len(all_scored_rows)}건"
         window_note = f"조회기간: <b>{today_str}</b> (당일 공시 {today_raw_cnt}건)"
     else:
-        slot = "장전 08:30" if is_morning else "장후 19:30"
-        mode_label = f"{slot} 정기 브리핑"
+        mode_label = f"{slot_label} 정기 브리핑"
         track_cnt = (
             len(three_track.get("Track A", []))
             + len(three_track.get("Track B", []))
             + len(three_track.get("Track C", []))
         )
         urgent_cnt = len(three_track.get("urgent", []))
-        subject = f"[DART 3-Track {slot}] {today_dash} 시그널 {len(all_scored_rows)}건 · 3-Track {track_cnt}건 · 긴급 {urgent_cnt}건"
+        subject = f"[DART 시그널 포착] {today_dash} {slot_label} · 시그널 {len(all_scored_rows)}건 · 3-Track {track_cnt}건 · 긴급 {urgent_cnt}건"
         holiday_tag = " (당일 공시 0건 · 휴장일 가능)" if today_raw_cnt == 0 else ""
         window_note = (
             f"시그널 조회: <b>{signal_bgn_str}~{today_str}</b> | "
