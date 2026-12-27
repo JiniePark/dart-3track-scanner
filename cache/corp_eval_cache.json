@@ -304,5 +304,309 @@
     "net_cash_eok": 161.0,
     "equity_ok": true,
     "fs_tag": "2026_11012_CFS"
+  },
+  "395400": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 31.7,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 176.0,
+    "net_cash_eok": -24052.0,
+    "equity_ok": true,
+    "fs_tag": "2025_11011_CFS"
+  },
+  "377190": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 25.59,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 194.8,
+    "net_cash_eok": -4695.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11012_CFS"
+  },
+  "365550": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 21.52,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 151.2,
+    "net_cash_eok": -14095.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11012_CFS"
+  },
+  "357120": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 12.1,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 279.4,
+    "net_cash_eok": -10509.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11012_CFS"
+  },
+  "330590": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 48.4,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 160.7,
+    "net_cash_eok": 445.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11012_OFS"
+  },
+  "293940": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 10.8,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 388.8,
+    "net_cash_eok": -12760.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11012_CFS"
+  },
+  "234340": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 40.95,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 205.4,
+    "net_cash_eok": 2861.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "001500": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 39.9,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 721.1,
+    "net_cash_eok": 0.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "367000": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 36.56,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 117.5,
+    "net_cash_eok": -0.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "448900": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 46.4,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 149.6,
+    "net_cash_eok": 203.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "003000": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 17.11,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 42.2,
+    "net_cash_eok": 267.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "227950": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 46.02,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 24.3,
+    "net_cash_eok": 87.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "320000": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 29.96,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 317.7,
+    "net_cash_eok": -54.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "456040": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 46.51,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 101.8,
+    "net_cash_eok": 2525.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "003690": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 22.46,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 266.9,
+    "net_cash_eok": 2449.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "048870": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 38.27,
+    "fund_rt": 38.27,
+    "fund_names": [
+      "시너지파트너스(38.3%)"
+    ],
+    "debt_ratio": 30.3,
+    "net_cash_eok": 29.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "007460": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 32.92,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 401.2,
+    "net_cash_eok": -1528.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "018680": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 59.48,
+    "fund_rt": 59.48,
+    "fund_names": [
+      "2018큐씨피13호사모투자(59.5%)"
+    ],
+    "debt_ratio": 68.8,
+    "net_cash_eok": 33.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_OFS"
+  },
+  "081660": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 40.69,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 148.7,
+    "net_cash_eok": 5455.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "005420": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 30.56,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 319.5,
+    "net_cash_eok": 980.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "456010": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 24.68,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 50.4,
+    "net_cash_eok": 381.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "009810": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 31.08,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 191.2,
+    "net_cash_eok": 115.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "116100": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 61.63,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 999.0,
+    "net_cash_eok": 0.0,
+    "equity_ok": false,
+    "fs_tag": ""
+  },
+  "060850": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 20.25,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 82.8,
+    "net_cash_eok": 97.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "060900": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 39.01,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 26.8,
+    "net_cash_eok": -1.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "108380": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 59.45,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 25.4,
+    "net_cash_eok": 521.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "011320": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 44.13,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 112.2,
+    "net_cash_eok": 108.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "018290": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 39.25,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 39.0,
+    "net_cash_eok": 535.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "136410": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 48.44,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 52.2,
+    "net_cash_eok": -224.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
+  },
+  "005320": {
+    "evaluated_at": "2026-12-27",
+    "major_rt": 42.94,
+    "fund_rt": 0.0,
+    "fund_names": [],
+    "debt_ratio": 59.6,
+    "net_cash_eok": 167.0,
+    "equity_ok": true,
+    "fs_tag": "2026_11014_CFS"
   }
 }
