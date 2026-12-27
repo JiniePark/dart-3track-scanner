@@ -1,7 +1,9 @@
 {
-  "updated_at": "2026-12-25 10:26:27",
-  "target_count": 30,
+  "updated_at": "2026-12-27 21:59:53",
+  "timezone": "KST",
+  "target_count": 1,
   "new_event_count": 0,
+  "quota_hit": false,
   "triggered": [],
   "watch": []
 }
