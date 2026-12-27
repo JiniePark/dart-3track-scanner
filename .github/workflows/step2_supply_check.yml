@@ -1,27 +1,23 @@
-name: Step 2 - Supply & Ownership Auto Check
+name: Step 2 - Supply & Flow Check
 
 on:
   workflow_run:
     workflows: ["Step 1 - DART Detail Auto Parser"]
-    types: [completed]
+    types:
+      - completed
   workflow_dispatch:
-    inputs:
-      target_stocks:
-        description: '수동 테스트 종목코드 (쉼표 구분, 비우면 Step 1 결과 자동 로드)'
-        required: false
-        default: '278470'
-      lookback_days:
-        description: '수급 조회 기간(일)'
-        required: false
-        default: '30'
 
 permissions:
   contents: write
 
+concurrency:
+  group: step2-supply-check
+  cancel-in-progress: false
+
 jobs:
   run-step2-supply-check:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,19 +32,34 @@ jobs:
           pip install --upgrade pip
           pip install requests pandas pykrx
 
-      - name: Run Step 2 Supply & Ownership Check
+      - name: Run Step 2 Supply Check
         env:
-          DART_API_KEY: ${{ secrets.DART_API_KEY }}
           KRX_ID: ${{ secrets.KRX_ID }}
           KRX_PW: ${{ secrets.KRX_PW }}
-          TARGET_STOCKS: ${{ github.event.inputs.target_stocks || '' }}
-          SUPPLY_LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '30' }}
-        run: python prob_engine/supply_check.py
+        run: python -u prob_engine/supply_check.py
 
-      - name: Commit Step 2 Result
+      - name: Commit Updated Supply Ledger
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/prob_ledger/step2_supply_check.json || true
-          git diff --staged --quiet || git commit -m "chore: auto-update step2 supply check [skip ci]"
-          git push || true
+          git add data/prob_ledger/ || true
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: auto-update step2 supply check ledger [skip ci]"
+            for i in 1 2; do
+              if git pull --rebase --autostash origin HEAD; then
+                if git push; then
+                  break
+                fi
+              else
+                git rebase --abort 2>/dev/null || true
+                echo "::warning::rebase conflict on step2 push"
+                exit 0
+              fi
+              if [ "$i" -eq 2 ]; then
+                echo "::warning::step2 git push failed after retry"
+                exit 0
+              fi
+              sleep 3
+            done
+          fi
