@@ -1,554 +1,523 @@
 {
   "032350": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 40.12,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 478.9,
-    "net_cash_eok": -8525.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 478.9,
+      "net_cash_eok": -8525.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "271830": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 43.94,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 114.6,
-    "net_cash_eok": -129.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 114.6,
+      "net_cash_eok": -23.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "122350": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 31.17,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 500.8,
-    "net_cash_eok": -1842.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 424.9,
+      "net_cash_eok": -4292.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "033270": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 41.59,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 15.1,
-    "net_cash_eok": 202.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 115.1,
+      "net_cash_eok": 1080.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "009460": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 40.49,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 150.9,
-    "net_cash_eok": 113.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 150.9,
+      "net_cash_eok": -2407.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "002450": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 47.05,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 108.4,
-    "net_cash_eok": -1469.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 108.8,
+      "net_cash_eok": -1469.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "005250": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 49.14,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 253.2,
-    "net_cash_eok": 2157.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 124.9,
+      "net_cash_eok": 2157.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "000210": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 49.34,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 164.7,
-    "net_cash_eok": 12581.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 135.3,
+      "net_cash_eok": -39724.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "012280": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 32.39,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 178.6,
-    "net_cash_eok": -97.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 278.6,
+      "net_cash_eok": -698.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "000430": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 48.11,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 93.1,
-    "net_cash_eok": 347.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 93.1,
+      "net_cash_eok": 36.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "072020": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 36.47,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 15.3,
-    "net_cash_eok": 170.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 115.3,
+      "net_cash_eok": 204.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "270520": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 15.52,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 73.0,
-    "net_cash_eok": -631.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 173.0,
+      "net_cash_eok": -631.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "375500": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 24.81,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 79.0,
-    "net_cash_eok": 20852.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 179.0,
+      "net_cash_eok": 10438.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "302550": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 36.47,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 43.4,
-    "net_cash_eok": 100.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 144.9,
+      "net_cash_eok": 97.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "042510": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 39.95,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 33.4,
-    "net_cash_eok": 47.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 33.3,
+      "net_cash_eok": 373.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "039200": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 22.25,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 20.2,
-    "net_cash_eok": 54.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 119.6,
+      "net_cash_eok": 3961.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "335870": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 43.35,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 78.5,
-    "net_cash_eok": -29.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 178.5,
+      "net_cash_eok": 88.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "013700": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 56.55,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 118.3,
-    "net_cash_eok": -530.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 218.3,
+      "net_cash_eok": -270.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "003300": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 69.63,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 63.9,
-    "net_cash_eok": 4666.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 63.9,
+      "net_cash_eok": -3171.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "139990": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 58.29,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 817.7,
-    "net_cash_eok": 397.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 917.7,
+      "net_cash_eok": -3469.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "298690": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 58.43,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 790.2,
-    "net_cash_eok": 494.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 790.2,
+      "net_cash_eok": 494.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "272290": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 33.69,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 154.3,
-    "net_cash_eok": 2081.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 219.5,
+      "net_cash_eok": -396.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "267850": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 76.23,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 18.3,
-    "net_cash_eok": 1164.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 118.3,
+      "net_cash_eok": 1164.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "214180": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 39.38,
-    "fund_rt": 10.17,
-    "fund_names": [
-      "프리미어성장전략엠앤에이사모투자(10.2%)"
-    ],
-    "debt_ratio": 195.5,
-    "net_cash_eok": 3351.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 220.7,
+      "net_cash_eok": 3351.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "334890": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 12.29,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 33.6,
-    "net_cash_eok": 235.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11012_CFS"
+    "data": {
+      "debt_ratio": 133.6,
+      "net_cash_eok": -1612.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "012790": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 32.58,
-    "fund_rt": 7.31,
-    "fund_names": [
-      "더블유앤파트너스(7.3%)"
-    ],
-    "debt_ratio": 12.2,
-    "net_cash_eok": 395.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 112.2,
+      "net_cash_eok": 395.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "451800": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 47.0,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 182.8,
-    "net_cash_eok": -11426.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11012_OFS"
+    "data": {
+      "debt_ratio": 182.8,
+      "net_cash_eok": -10929.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "448730": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 39.34,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 113.5,
-    "net_cash_eok": -3987.0,
-    "equity_ok": true,
-    "fs_tag": "2025_11011_OFS"
+    "data": {
+      "debt_ratio": 168.4,
+      "net_cash_eok": -6135.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "404990": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 46.5,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 246.9,
-    "net_cash_eok": -3606.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11012_CFS"
+    "data": {
+      "debt_ratio": 281.8,
+      "net_cash_eok": -3606.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "396690": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 18.15,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 168.6,
-    "net_cash_eok": 161.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11012_CFS"
+    "data": {
+      "debt_ratio": 268.2,
+      "net_cash_eok": -2003.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "395400": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 31.7,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 176.0,
-    "net_cash_eok": -24052.0,
-    "equity_ok": true,
-    "fs_tag": "2025_11011_CFS"
+    "data": {
+      "debt_ratio": 269.9,
+      "net_cash_eok": -18283.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "377190": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 25.59,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 194.8,
-    "net_cash_eok": -4695.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11012_CFS"
+    "data": {
+      "debt_ratio": 300.7,
+      "net_cash_eok": -5691.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "365550": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 21.52,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 151.2,
-    "net_cash_eok": -14095.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11012_CFS"
+    "data": {
+      "debt_ratio": 251.2,
+      "net_cash_eok": -4689.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "357120": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 12.1,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 279.4,
-    "net_cash_eok": -10509.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11012_CFS"
+    "data": {
+      "debt_ratio": 222.1,
+      "net_cash_eok": -7069.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "330590": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 48.4,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 160.7,
-    "net_cash_eok": 445.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11012_OFS"
+    "data": {
+      "debt_ratio": 260.7,
+      "net_cash_eok": -10018.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "293940": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 10.8,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 388.8,
-    "net_cash_eok": -12760.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11012_CFS"
+    "data": {
+      "debt_ratio": 401.0,
+      "net_cash_eok": -7954.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "234340": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 40.95,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 205.4,
-    "net_cash_eok": 2861.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 297.6,
+      "net_cash_eok": 3524.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "001500": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 39.9,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 721.1,
-    "net_cash_eok": 0.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 721.1,
+      "net_cash_eok": 4905.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "367000": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 36.56,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 117.5,
-    "net_cash_eok": -0.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 217.5,
+      "net_cash_eok": 21.0,
+      "major_ratio": null,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "448900": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 46.4,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 149.6,
-    "net_cash_eok": 203.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 249.6,
+      "net_cash_eok": 115.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "003000": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 17.11,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 42.2,
-    "net_cash_eok": 267.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 142.2,
+      "net_cash_eok": 867.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "227950": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 46.02,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 24.3,
-    "net_cash_eok": 87.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 124.3,
+      "net_cash_eok": -13.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "320000": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 29.96,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 317.7,
-    "net_cash_eok": -54.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 327.3,
+      "net_cash_eok": 12.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "456040": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 46.51,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 101.8,
-    "net_cash_eok": 2525.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 101.8,
+      "net_cash_eok": -2755.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "003690": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 22.46,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 266.9,
-    "net_cash_eok": 2449.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 366.9,
+      "net_cash_eok": 2449.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "048870": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 38.27,
-    "fund_rt": 38.27,
-    "fund_names": [
-      "시너지파트너스(38.3%)"
-    ],
-    "debt_ratio": 30.3,
-    "net_cash_eok": 29.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 23.5,
+      "net_cash_eok": 109.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "007460": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 32.92,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 401.2,
-    "net_cash_eok": -1528.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 65.9,
+      "net_cash_eok": -588.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "018680": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 59.48,
-    "fund_rt": 59.48,
-    "fund_names": [
-      "2018큐씨피13호사모투자(59.5%)"
-    ],
-    "debt_ratio": 68.8,
-    "net_cash_eok": 33.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 168.8,
+      "net_cash_eok": 133.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "081660": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 40.69,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 148.7,
-    "net_cash_eok": 5455.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 109.4,
+      "net_cash_eok": 1042.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "005420": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 30.56,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 319.5,
-    "net_cash_eok": 980.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 214.6,
+      "net_cash_eok": -1343.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "456010": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 24.68,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 50.4,
-    "net_cash_eok": 381.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 150.4,
+      "net_cash_eok": 381.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "009810": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 31.08,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 191.2,
-    "net_cash_eok": 115.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 164.1,
+      "net_cash_eok": 162.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "116100": {
     "evaluated_at": "2026-12-27",
@@ -562,133 +531,123 @@
   },
   "060850": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 20.25,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 82.8,
-    "net_cash_eok": 97.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 182.8,
+      "net_cash_eok": 257.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "060900": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 39.01,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 26.8,
-    "net_cash_eok": -1.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 126.8,
+      "net_cash_eok": 66.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "108380": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 59.45,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 25.4,
-    "net_cash_eok": 521.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 125.4,
+      "net_cash_eok": 1214.0,
+      "major_ratio": null,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "011320": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 44.13,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 112.2,
-    "net_cash_eok": 108.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 212.2,
+      "net_cash_eok": -582.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "018290": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 39.25,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 39.0,
-    "net_cash_eok": 535.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 137.3,
+      "net_cash_eok": 234.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "136410": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 48.44,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 52.2,
-    "net_cash_eok": -224.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 150.9,
+      "net_cash_eok": -204.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "005320": {
     "evaluated_at": "2026-12-27",
-    "major_rt": 42.94,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 59.6,
-    "net_cash_eok": 167.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 159.6,
+      "net_cash_eok": -259.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "008870": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 60.64,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 177.9,
-    "net_cash_eok": -901.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 114.7,
+      "net_cash_eok": -779.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "198440": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 61.89,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 208.7,
-    "net_cash_eok": 77.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 308.7,
+      "net_cash_eok": -603.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "094170": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 17.0,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 67.9,
-    "net_cash_eok": 381.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 167.9,
+      "net_cash_eok": 361.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "199480": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 32.74,
-    "fund_rt": 8.1,
-    "fund_names": [
-      "신동해파트너스(8.1%)"
-    ],
-    "debt_ratio": 166.0,
-    "net_cash_eok": 162.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 266.0,
+      "net_cash_eok": 151.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "021650": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 48.39,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 64.5,
-    "net_cash_eok": -110.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 164.5,
+      "net_cash_eok": -93.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "076340": {
     "evaluated_at": "2026-12-27",
@@ -703,137 +662,123 @@
   },
   "417180": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 60.48,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 44.6,
-    "net_cash_eok": 348.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 44.6,
+      "net_cash_eok": 348.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "003580": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 5.85,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 59.7,
-    "net_cash_eok": 101.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 159.1,
+      "net_cash_eok": 51.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "047810": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 26.41,
-    "fund_rt": 5.02,
-    "fund_names": [
-      "BlackRockFundAdvisors(5.0%)"
-    ],
-    "debt_ratio": 474.3,
-    "net_cash_eok": -26986.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 556.2,
+      "net_cash_eok": -9773.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "003490": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 26.95,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 371.8,
-    "net_cash_eok": -58994.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 358.8,
+      "net_cash_eok": -31850.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "036810": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 24.88,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 119.7,
-    "net_cash_eok": 301.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 218.8,
+      "net_cash_eok": -1013.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "123890": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 54.23,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 50.6,
-    "net_cash_eok": 0.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 150.6,
+      "net_cash_eok": 164.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "282720": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 57.7,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 71.1,
-    "net_cash_eok": 8.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 171.1,
+      "net_cash_eok": -29.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "191410": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 27.3,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 67.2,
-    "net_cash_eok": 71.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 167.1,
+      "net_cash_eok": 98.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "025900": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 67.7,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 169.8,
-    "net_cash_eok": 632.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 269.8,
+      "net_cash_eok": -16926.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "025890": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 59.61,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 37.6,
-    "net_cash_eok": -37.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 137.6,
+      "net_cash_eok": -37.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "002460": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 41.93,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 71.1,
-    "net_cash_eok": 638.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 170.8,
+      "net_cash_eok": -871.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "064850": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 47.85,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 18.1,
-    "net_cash_eok": 157.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 118.1,
+      "net_cash_eok": 157.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "025320": {
     "evaluated_at": "2026-12-27",
@@ -848,123 +793,1742 @@
   },
   "042500": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 31.08,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 58.9,
-    "net_cash_eok": 261.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 158.9,
+      "net_cash_eok": 250.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "475660": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 41.0,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 12.6,
-    "net_cash_eok": 17.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 112.6,
+      "net_cash_eok": 19.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "058430": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 56.91,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 31.4,
-    "net_cash_eok": 669.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 31.1,
+      "net_cash_eok": 544.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "003670": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 60.6,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 116.5,
-    "net_cash_eok": 3980.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 204.5,
+      "net_cash_eok": -11432.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "318000": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 36.48,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 8.6,
-    "net_cash_eok": 121.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 8.6,
+      "net_cash_eok": 121.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "299030": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 29.32,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 360.7,
-    "net_cash_eok": -448.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 458.6,
+      "net_cash_eok": -581.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "204270": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 65.18,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 220.5,
-    "net_cash_eok": -2108.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 320.5,
+      "net_cash_eok": -1998.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "318010": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 65.61,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 2.7,
-    "net_cash_eok": 39.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 102.7,
+      "net_cash_eok": 39.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "450080": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 45.46,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 120.4,
-    "net_cash_eok": 696.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 196.4,
+      "net_cash_eok": -10109.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "084870": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 51.5,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 85.1,
-    "net_cash_eok": 52.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_CFS"
+    "data": {
+      "debt_ratio": 182.4,
+      "net_cash_eok": 52.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   },
   "140430": {
     "evaluated_at": "2026-12-27",
-    "bs_evaluated_at": "2026-12-27",
-    "major_rt": 53.37,
-    "fund_rt": 0.0,
-    "fund_names": [],
-    "debt_ratio": 60.9,
-    "net_cash_eok": 27.0,
-    "equity_ok": true,
-    "fs_tag": "2026_11014_OFS"
+    "data": {
+      "debt_ratio": 160.9,
+      "net_cash_eok": -141.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "002030": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 159.6,
+      "net_cash_eok": -4603.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "498150": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": null,
+      "net_cash_eok": null,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "046120": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 68.7,
+      "net_cash_eok": -282.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "480200": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": null,
+      "net_cash_eok": null,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "236200": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 7.5,
+      "net_cash_eok": 1058.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "475830": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 63.8,
+      "net_cash_eok": 785.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "0158J0": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": null,
+      "net_cash_eok": null,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "133750": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 125.6,
+      "net_cash_eok": 426.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "098460": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 25.6,
+      "net_cash_eok": 1342.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "0098T0": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 113.8,
+      "net_cash_eok": 4.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "479880": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 112.7,
+      "net_cash_eok": 136.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "478390": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 117.4,
+      "net_cash_eok": 128.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "033780": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 56.4,
+      "net_cash_eok": 6970.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "0012G0": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": null,
+      "net_cash_eok": null,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "123010": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 197.9,
+      "net_cash_eok": 120.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "261200": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 412.9,
+      "net_cash_eok": -832.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "134380": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 131.7,
+      "net_cash_eok": 835.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "052400": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 119.4,
+      "net_cash_eok": 2578.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "032960": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 105.5,
+      "net_cash_eok": 92.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "016610": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 1016.2,
+      "net_cash_eok": -1804.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "003470": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 1105.7,
+      "net_cash_eok": 9602.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "203650": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 405.1,
+      "net_cash_eok": -2411.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "328130": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 59.1,
+      "net_cash_eok": 169.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "273940": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": null,
+      "net_cash_eok": null,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "186230": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 252.4,
+      "net_cash_eok": -50.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "099430": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 147.5,
+      "net_cash_eok": 83.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "468760": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 118.9,
+      "net_cash_eok": 85.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "445680": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 110.2,
+      "net_cash_eok": 66.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "009830": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 160.8,
+      "net_cash_eok": -40409.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "086890": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 133.3,
+      "net_cash_eok": -3.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "009160": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 198.2,
+      "net_cash_eok": -1875.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "440110": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 209.5,
+      "net_cash_eok": 204.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "100840": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 41.3,
+      "net_cash_eok": 843.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "001510": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 1468.2,
+      "net_cash_eok": 1375.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "356860": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 150.6,
+      "net_cash_eok": -277.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "000850": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 128.4,
+      "net_cash_eok": 561.0,
+      "major_ratio": null,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "107600": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 197.6,
+      "net_cash_eok": -12.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "170790": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 116.3,
+      "net_cash_eok": 351.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "210540": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 131.1,
+      "net_cash_eok": 493.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "006620": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 132.9,
+      "net_cash_eok": -231.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "016590": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 29.4,
+      "net_cash_eok": 870.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "065170": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 71.1,
+      "net_cash_eok": -12.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "348210": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 187.6,
+      "net_cash_eok": -488.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "129920": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 357.1,
+      "net_cash_eok": -740.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "008370": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 118.1,
+      "net_cash_eok": 478.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "046310": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 151.2,
+      "net_cash_eok": -230.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "084370": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 118.3,
+      "net_cash_eok": 1271.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "047050": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 150.2,
+      "net_cash_eok": -8487.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "023150": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 404.0,
+      "net_cash_eok": 120.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "012450": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 305.2,
+      "net_cash_eok": -145028.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "331520": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": null,
+      "net_cash_eok": 127.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "036620": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 149.4,
+      "net_cash_eok": 20.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "179900": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 438.5,
+      "net_cash_eok": -530.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "187660": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 126.8,
+      "net_cash_eok": 209.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "006980": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 246.8,
+      "net_cash_eok": -1305.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "051360": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 63.2,
+      "net_cash_eok": -250.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "054220": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 265.0,
+      "net_cash_eok": -81.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "185490": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 32.1,
+      "net_cash_eok": 43.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "177830": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 198.4,
+      "net_cash_eok": -517.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "004590": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 125.2,
+      "net_cash_eok": -54.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "068330": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 109.2,
+      "net_cash_eok": 462.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "086520": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 221.1,
+      "net_cash_eok": -18290.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "388610": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 43.8,
+      "net_cash_eok": 37.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "247540": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 257.1,
+      "net_cash_eok": -12683.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "008350": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 48.9,
+      "net_cash_eok": -215.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "086280": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 183.1,
+      "net_cash_eok": 17306.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "160190": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 149.2,
+      "net_cash_eok": 478.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "017370": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 256.8,
+      "net_cash_eok": -886.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "101680": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 307.4,
+      "net_cash_eok": -33.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "001120": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 175.2,
+      "net_cash_eok": -8556.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "089600": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 88.6,
+      "net_cash_eok": 505.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "010780": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 216.7,
+      "net_cash_eok": -4716.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "160550": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 209.0,
+      "net_cash_eok": -54.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "029530": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 104.7,
+      "net_cash_eok": 3712.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "273640": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 181.9,
+      "net_cash_eok": -75.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "397030": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 155.1,
+      "net_cash_eok": 4216.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "452190": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 130.8,
+      "net_cash_eok": 122.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "332370": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 109.0,
+      "net_cash_eok": 378.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "030000": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 106.8,
+      "net_cash_eok": 7678.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "005670": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 104.9,
+      "net_cash_eok": -441.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "205100": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 109.1,
+      "net_cash_eok": 576.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "198940": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 537.9,
+      "net_cash_eok": -158.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "0220W0": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 172.6,
+      "net_cash_eok": 862.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "004770": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 101.5,
+      "net_cash_eok": 22.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "290660": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 212.9,
+      "net_cash_eok": -122.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "006730": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 231.6,
+      "net_cash_eok": -6003.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "166090": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 156.9,
+      "net_cash_eok": 586.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "452430": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 204.1,
+      "net_cash_eok": -54.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "272210": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 240.7,
+      "net_cash_eok": -34615.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "012030": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 195.4,
+      "net_cash_eok": -1729.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "340450": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 110.2,
+      "net_cash_eok": 418.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "294570": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 86.6,
+      "net_cash_eok": 1248.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "006120": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 127.2,
+      "net_cash_eok": -577.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "159910": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 283.0,
+      "net_cash_eok": -173.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "024850": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 123.5,
+      "net_cash_eok": 0.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "084670": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 298.8,
+      "net_cash_eok": -1123.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "032560": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 124.3,
+      "net_cash_eok": 915.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "032620": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 41.1,
+      "net_cash_eok": 126.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "044450": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 234.2,
+      "net_cash_eok": -10943.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "004840": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 193.4,
+      "net_cash_eok": -1829.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "115180": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 286.1,
+      "net_cash_eok": 34.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "298540": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 180.1,
+      "net_cash_eok": -62.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "072770": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 182.3,
+      "net_cash_eok": -242.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "096240": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 291.7,
+      "net_cash_eok": -285.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "004920": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 140.6,
+      "net_cash_eok": -126.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "082740": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 228.9,
+      "net_cash_eok": 1550.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "064400": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 65.0,
+      "net_cash_eok": 6368.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "101160": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 121.6,
+      "net_cash_eok": 2412.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "019210": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 308.9,
+      "net_cash_eok": -3228.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "046210": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 103.4,
+      "net_cash_eok": 19.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "009730": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 271.5,
+      "net_cash_eok": -124.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "143160": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 134.5,
+      "net_cash_eok": 1120.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "003530": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 778.3,
+      "net_cash_eok": -5184.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "489790": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 140.2,
+      "net_cash_eok": -9988.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "068760": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 170.3,
+      "net_cash_eok": 172.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "348340": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 143.1,
+      "net_cash_eok": 162.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "462860": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 257.7,
+      "net_cash_eok": 1396.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "251370": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 165.7,
+      "net_cash_eok": 232.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "200780": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 242.3,
+      "net_cash_eok": 60.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "016740": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 195.5,
+      "net_cash_eok": 414.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "067160": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 181.3,
+      "net_cash_eok": 1903.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "060280": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 107.2,
+      "net_cash_eok": 133.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "037440": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 136.9,
+      "net_cash_eok": -81.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "048410": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 129.1,
+      "net_cash_eok": 127.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "358570": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 111.4,
+      "net_cash_eok": 96.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "000880": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 471.4,
+      "net_cash_eok": -311677.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "056080": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 159.5,
+      "net_cash_eok": 14.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "0030R0": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 251.1,
+      "net_cash_eok": -3877.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "460930": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 132.6,
+      "net_cash_eok": -164.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "123410": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 93.5,
+      "net_cash_eok": -360.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "348370": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 256.0,
+      "net_cash_eok": -2226.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "025880": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 159.9,
+      "net_cash_eok": 47.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "306620": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 274.9,
+      "net_cash_eok": -316.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "299170": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 139.6,
+      "net_cash_eok": -48.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "001080": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 127.1,
+      "net_cash_eok": -389.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "446070": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 119.1,
+      "net_cash_eok": 183.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "027040": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 260.8,
+      "net_cash_eok": -52.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "290520": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 112.8,
+      "net_cash_eok": 244.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "005490": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 64.5,
+      "net_cash_eok": -45596.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "101000": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 159.9,
+      "net_cash_eok": -84.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "035200": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 107.5,
+      "net_cash_eok": 133.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "189980": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 211.0,
+      "net_cash_eok": 70.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "249420": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 224.4,
+      "net_cash_eok": 759.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "088290": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 275.5,
+      "net_cash_eok": -38.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "000230": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 222.2,
+      "net_cash_eok": 954.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "002840": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 118.6,
+      "net_cash_eok": 243.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "018670": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 140.8,
+      "net_cash_eok": -14082.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "035250": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 119.8,
+      "net_cash_eok": 7828.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "242040": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 215.2,
+      "net_cash_eok": 189.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "0175C0": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 80.6,
+      "net_cash_eok": 20.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "468530": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 119.2,
+      "net_cash_eok": 294.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "040160": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 223.2,
+      "net_cash_eok": -221.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "086710": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 210.9,
+      "net_cash_eok": -609.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "372800": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 291.8,
+      "net_cash_eok": -28.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "278280": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 194.1,
+      "net_cash_eok": -655.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "074430": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 152.7,
+      "net_cash_eok": 248.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "030720": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 247.0,
+      "net_cash_eok": -400.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "038540": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 1108.6,
+      "net_cash_eok": -6216.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "036480": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 64.6,
+      "net_cash_eok": -84.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "017800": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 199.0,
+      "net_cash_eok": -1442.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "114450": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 145.5,
+      "net_cash_eok": 38.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "114810": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": 124.1,
+      "net_cash_eok": 461.0,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
+  },
+  "0231Y0": {
+    "evaluated_at": "2026-12-27",
+    "data": {
+      "debt_ratio": null,
+      "net_cash_eok": null,
+      "major_ratio": 0.0,
+      "pef_ratio": 0.0,
+      "pef_name": ""
+    }
   }
 }
