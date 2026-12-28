@@ -1,5 +1,48 @@
 {
-  "updated_at": "2026-12-27 13:00:20",
-  "target_count": 0,
-  "results": []
+  "updated_at": "2026-12-28 11:11:21",
+  "target_count": 2,
+  "results": [
+    {
+      "stock_code": "001630",
+      "step1_status": "TRIGGERED",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": 1950,
+        "inst_net_20d": -7178,
+        "indiv_net_20d": 5255,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": null,
+        "elestock_latest": null,
+        "errors": [
+          "DART_API_KEY 또는 corp_code 누락"
+        ]
+      },
+      "combined_grade": "CAUTION (공시 TRIGGERED -> 원문 조건 확정 전 보수적 축소 유지)"
+    },
+    {
+      "stock_code": "016610",
+      "step1_status": "WATCH",
+      "supply_20d": {
+        "status": "OK",
+        "trading_days": 20,
+        "foreign_net_20d": -31486,
+        "inst_net_20d": 237407,
+        "indiv_net_20d": -207170,
+        "short_ratio_avg_pct": null,
+        "errors": []
+      },
+      "ownership": {
+        "majorstock_latest": null,
+        "elestock_latest": null,
+        "errors": [
+          "DART_API_KEY 또는 corp_code 누락"
+        ]
+      },
+      "combined_grade": "NORMAL"
+    }
+  ]
 }
