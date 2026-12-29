@@ -159,16 +159,29 @@
     "status": "ACTIVE"
   },
   {
-    "stock_code": "035250",
-    "name": "강원랜드",
-    "score": 20.0,
-    "pattern": "P-06",
+    "stock_code": "005940",
+    "name": "NH투자증권",
+    "score": 20.4,
+    "pattern": "P-05",
     "signal": "상승",
     "first_seen": "2026-12-29",
     "last_seen": "2026-12-29",
-    "rcept_no": "20261229801096",
-    "report_nm": "기업가치제고계획(자율공시)              (이행 현황 및 차기 계획)",
-    "note": "배당성향 상향·시가배당률 4% 이상 여부 확인",
+    "rcept_no": "20261228000485",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "035250",
+    "name": "강원랜드",
+    "score": 20.0,
+    "pattern": "P-01",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-29",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261229801094",
+    "report_nm": "주식소각결정",
+    "note": "소각 목적 여부 및 취득금액/시총 비율 확인",
     "status": "ACTIVE"
   },
   {
@@ -218,6 +231,19 @@
     "last_seen": "2026-12-23",
     "rcept_no": "20261223000475",
     "note": "소각 목적 여부 및 취득금액/시총 비율 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "024880",
+    "name": "케이피에프",
+    "score": 19.6,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-29",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261229000123",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   },
   {
@@ -332,19 +358,6 @@
     "status": "ACTIVE"
   },
   {
-    "stock_code": "024880",
-    "name": "케이피에프",
-    "score": 18.1,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-29",
-    "last_seen": "2026-12-29",
-    "rcept_no": "20261229000123",
-    "report_nm": "주식등의대량보유상황보고서(일반)",
-    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
     "stock_code": "093050",
     "name": "LF",
     "score": 18.1,
@@ -355,19 +368,6 @@
     "rcept_no": "20261229000673",
     "report_nm": "주식등의대량보유상황보고서(일반)",
     "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "000320",
-    "name": "노루홀딩스",
-    "score": 18.0,
-    "pattern": "P-01",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-29",
-    "last_seen": "2026-12-29",
-    "rcept_no": "20261229800548",
-    "report_nm": "주식소각결정",
-    "note": "소각 목적 여부 및 취득금액/시총 비율 확인",
     "status": "ACTIVE"
   }
 ]
