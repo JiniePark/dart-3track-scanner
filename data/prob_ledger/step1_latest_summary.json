@@ -1,39 +1,9 @@
 {
-  "updated_at": "2026-12-28 20:10:26",
+  "updated_at": "2026-12-29 20:07:59",
   "timezone": "KST",
   "target_count": 30,
   "new_event_count": 6,
   "quota_hit": false,
-  "triggered": [
-    {
-      "stock_code": "001630",
-      "rcept_dt": "20261224",
-      "rcept_no": "20261224800470",
-      "report_nm": "[기재정정]신규시설투자등(자회사의 주요경영사항)              ",
-      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261224800470",
-      "is_correction": true,
-      "amount_info": "미확인",
-      "equity_ratio_snippet": "1,421,229 자기자본대비(%) 66.49 대규모법인여부 미해당 3. 투자목적 ADC CDMO 사업을 위한 GMP 생산시설 구축 4. 투자기간 시작일 2024-08-14 종료일 2027",
-      "maturity_rate_snippet": "미확인",
-      "collateral_snippet": "미확인",
-      "purpose_snippet": "미확인",
-      "invalidation_status": "TRIGGERED"
-    }
-  ],
-  "watch": [
-    {
-      "stock_code": "016610",
-      "rcept_dt": "20261228",
-      "rcept_no": "20261228000085",
-      "report_nm": "[기재정정]일괄신고추가서류(기타파생결합사채)",
-      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261228000085",
-      "is_correction": true,
-      "amount_info": "미확인",
-      "equity_ratio_snippet": "미확인",
-      "maturity_rate_snippet": "에 상장되지 않아 만기 전 투자금 회수에 어려움 이 있거나 투자금 회수를 위하여 발행인에게 중도상환 요청 시 상환비용이 크게 발생 하여 투자자에게 지급되는 금액은 원금에 미달할 수 있으므로, 중도상환절차 및 상환가격 결정방법 등을 반드시 확인 하시기 바랍니다.8. 동 기타",
-      "collateral_snippet": "법적지위는 다른 무담보, 무보증 채무와 동등한 지위를 가집니다. (4) 준거법과 재판관할 가. 본 증권의 권리내용에 대한 다툼이 있는 경우 법령의 범위 내에서 본 증권의 발행 시 교부된 투자설명서에 따라",
-      "purpose_snippet": "다. Ⅵ. 자금의 사용목적 1. 자금조달의 개요 및 제비용 가. 모집 또는 매출에 의한 자금조달 내역 (단위 : 원) 구 분 금 액 모집 또는 매출총액(1) 30,000,0",
-      "invalidation_status": "WATCH"
-    }
-  ]
+  "triggered": [],
+  "watch": []
 }
