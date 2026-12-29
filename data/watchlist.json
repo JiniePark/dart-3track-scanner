@@ -186,10 +186,11 @@
     "pattern": "P-02",
     "signal": "강한 상승",
     "first_seen": "2026-12-24",
-    "last_seen": "2026-12-25",
-    "rcept_no": "20261224800192",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261229800231",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
-    "status": "ACTIVE"
+    "status": "ACTIVE",
+    "report_nm": "단일판매ㆍ공급계약체결(자회사의 주요경영사항)"
   },
   {
     "stock_code": "081660",
@@ -277,6 +278,19 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "024880",
+    "name": "케이피에프",
+    "score": 18.1,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-29",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261229000123",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "005940",
     "name": "NH투자증권",
     "score": 17.9,
@@ -350,18 +364,6 @@
     "rcept_no": "20261228000172",
     "report_nm": "주식등의대량보유상황보고서(일반)",
     "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "033270",
-    "name": "유나이티드",
-    "score": 17.3,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-25",
-    "rcept_no": "20261224000611",
-    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   }
 ]
