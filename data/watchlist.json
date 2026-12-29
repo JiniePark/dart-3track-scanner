@@ -3,13 +3,14 @@
     "stock_code": "005830",
     "name": "DB손해보험",
     "score": 17.2,
-    "pattern": "P-01",
-    "signal": "강한 상승",
+    "pattern": "P-05",
+    "signal": "상승",
     "first_seen": "2026-12-22",
-    "last_seen": "2026-12-22",
-    "rcept_no": "",
-    "note": "기취득 자사주 4,856,880주(7.42%, 약 8,150억) 전량 소각(예정일 12/28) · 최우선 1순위 코어",
-    "status": "PINNED"
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261229000674",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+    "status": "PINNED",
+    "report_nm": "주식등의대량보유상황보고서(일반)"
   },
   {
     "stock_code": "007700",
@@ -72,6 +73,19 @@
     "status": "PINNED"
   },
   {
+    "stock_code": "071320",
+    "name": "지역난방공사",
+    "score": 22.0,
+    "pattern": "P-04",
+    "signal": "상승",
+    "first_seen": "2026-12-24",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261229800793",
+    "note": "자기자본 10% 이상 및 자체 현금 조달 여부 확인",
+    "status": "ACTIVE",
+    "report_nm": "신규시설투자등"
+  },
+  {
     "stock_code": "011370",
     "name": "서한",
     "score": 22.0,
@@ -81,18 +95,6 @@
     "last_seen": "2026-12-25",
     "rcept_no": "20261224900880",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "071320",
-    "name": "지역난방공사",
-    "score": 22.0,
-    "pattern": "P-03",
-    "signal": "상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-25",
-    "rcept_no": "20261224800189",
-    "note": "영업이익 YoY +30% 이상 및 본업 성장 여부 확인",
     "status": "ACTIVE"
   },
   {
@@ -144,6 +146,19 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "155660",
+    "name": "DSR",
+    "score": 20.5,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-29",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261229000531",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "318010",
     "name": "팜스빌",
     "score": 20.0,
@@ -175,8 +190,8 @@
     "signal": "강한 상승",
     "first_seen": "2026-12-29",
     "last_seen": "2026-12-29",
-    "rcept_no": "20261229000494",
-    "report_nm": "주요사항보고서(자기주식취득결정)",
+    "rcept_no": "20261229800641",
+    "report_nm": "주식소각결정",
     "note": "소각 목적 여부 및 취득금액/시총 비율 확인",
     "status": "ACTIVE"
   },
@@ -215,6 +230,19 @@
     "last_seen": "2026-12-25",
     "rcept_no": "20261224000450",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
+    "stock_code": "039570",
+    "name": "HDC랩스",
+    "score": 19.0,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-29",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261229000549",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   },
   {
@@ -304,6 +332,19 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "093050",
+    "name": "LF",
+    "score": 18.1,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-29",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261229000673",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "000320",
     "name": "노루홀딩스",
     "score": 18.0,
@@ -327,44 +368,6 @@
     "rcept_no": "20261228000485",
     "report_nm": "주식등의대량보유상황보고서(일반)",
     "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "023350",
-    "name": "한국종합기술",
-    "score": 17.9,
-    "pattern": "P-02",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-25",
-    "rcept_no": "20261224800396",
-    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "264660",
-    "name": "씨앤지하이테크",
-    "score": 17.6,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-29",
-    "last_seen": "2026-12-29",
-    "rcept_no": "20261228000378",
-    "report_nm": "주식등의대량보유상황보고서(일반)",
-    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "036530",
-    "name": "SNT홀딩스",
-    "score": 17.5,
-    "pattern": "P-02",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-28",
-    "last_seen": "2026-12-29",
-    "rcept_no": "20261228800041",
-    "report_nm": "단일판매ㆍ공급계약체결(자회사의 주요경영사항)",
-    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
     "status": "ACTIVE"
   }
 ]
