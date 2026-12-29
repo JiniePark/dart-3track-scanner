@@ -146,6 +146,19 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "145270",
+    "name": "케이탑리츠",
+    "score": 20.5,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-30",
+    "last_seen": "2026-12-30",
+    "rcept_no": "20261229000783",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "155660",
     "name": "DSR",
     "score": 20.5,
@@ -355,19 +368,6 @@
     "last_seen": "2026-12-22",
     "rcept_no": "",
     "note": "보통주 주당 150원(시가배당률 4.1%) 결산배당 확정(배당기준일 12/31)",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "093050",
-    "name": "LF",
-    "score": 18.1,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-29",
-    "last_seen": "2026-12-29",
-    "rcept_no": "20261229000673",
-    "report_nm": "주식등의대량보유상황보고서(일반)",
-    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   }
 ]
