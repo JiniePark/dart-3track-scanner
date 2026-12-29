@@ -258,7 +258,7 @@
     "pattern": "P-05",
     "signal": "상승",
     "first_seen": "2026-12-28",
-    "last_seen": "2026-12-28",
+    "last_seen": "2026-12-29",
     "rcept_no": "20261228000515",
     "report_nm": "주식등의대량보유상황보고서(일반)",
     "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
@@ -277,6 +277,19 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "005940",
+    "name": "NH투자증권",
+    "score": 17.9,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-28",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261228000485",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "023350",
     "name": "한국종합기술",
     "score": 17.9,
@@ -289,14 +302,14 @@
     "status": "ACTIVE"
   },
   {
-    "stock_code": "005940",
-    "name": "NH투자증권",
-    "score": 17.7,
+    "stock_code": "264660",
+    "name": "씨앤지하이테크",
+    "score": 17.6,
     "pattern": "P-05",
     "signal": "상승",
-    "first_seen": "2026-12-28",
-    "last_seen": "2026-12-28",
-    "rcept_no": "20261228000485",
+    "first_seen": "2026-12-29",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261228000378",
     "report_nm": "주식등의대량보유상황보고서(일반)",
     "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
@@ -308,7 +321,7 @@
     "pattern": "P-02",
     "signal": "강한 상승",
     "first_seen": "2026-12-28",
-    "last_seen": "2026-12-28",
+    "last_seen": "2026-12-29",
     "rcept_no": "20261228800041",
     "report_nm": "단일판매ㆍ공급계약체결(자회사의 주요경영사항)",
     "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
@@ -327,6 +340,19 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "133750",
+    "name": "메가엠디",
+    "score": 17.3,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-29",
+    "last_seen": "2026-12-29",
+    "rcept_no": "20261228000172",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "033270",
     "name": "유나이티드",
     "score": 17.3,
@@ -336,30 +362,6 @@
     "last_seen": "2026-12-25",
     "rcept_no": "20261224000611",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "003010",
-    "name": "혜인",
-    "score": 17.3,
-    "pattern": "P-02",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-24",
-    "rcept_no": "20261224800171",
-    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "032960",
-    "name": "동일기연",
-    "score": 17.1,
-    "pattern": "P-01",
-    "signal": "강한 상승",
-    "first_seen": "2026-12-22",
-    "last_seen": "2026-12-22",
-    "rcept_no": "",
-    "note": "기취득 자사주 735,109주(4.18%, 19.1억) 소각 · 초저유동성 유의",
     "status": "ACTIVE"
   }
 ]
