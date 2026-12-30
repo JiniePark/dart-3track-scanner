@@ -185,6 +185,19 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "194370",
+    "name": "제이에스코퍼레이션",
+    "score": 20.3,
+    "pattern": "P-05",
+    "signal": "상승",
+    "first_seen": "2026-12-30",
+    "last_seen": "2026-12-30",
+    "rcept_no": "20261230000306",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "035250",
     "name": "강원랜드",
     "score": 20.0,
@@ -356,19 +369,6 @@
     "last_seen": "2026-12-23",
     "rcept_no": "20261223000146",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "001630",
-    "name": "종근당홀딩스",
-    "score": 18.6,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-28",
-    "last_seen": "2026-12-30",
-    "rcept_no": "20261228000515",
-    "report_nm": "주식등의대량보유상황보고서(일반)",
-    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   }
 ]
