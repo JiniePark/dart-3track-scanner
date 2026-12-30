@@ -361,15 +361,16 @@
     "status": "ACTIVE"
   },
   {
-    "stock_code": "002450",
-    "name": "삼익악기",
+    "stock_code": "000240",
+    "name": "한국앤컴퍼니",
     "score": 18.8,
     "pattern": "P-05",
     "signal": "상승",
-    "first_seen": "2026-12-24",
-    "last_seen": "2026-12-25",
-    "rcept_no": "20261224000592",
-    "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
+    "first_seen": "2026-12-30",
+    "last_seen": "2026-12-30",
+    "rcept_no": "20261230000528",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   }
 ]
