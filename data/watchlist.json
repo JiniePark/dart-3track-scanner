@@ -185,6 +185,19 @@
     "status": "ACTIVE"
   },
   {
+    "stock_code": "005960",
+    "name": "동부건설",
+    "score": 20.9,
+    "pattern": "P-02",
+    "signal": "강한 상승",
+    "first_seen": "2026-12-31",
+    "last_seen": "2026-12-31",
+    "rcept_no": "20261231800558",
+    "report_nm": "단일판매ㆍ공급계약체결",
+    "note": "매출액 대비 10% 이상(대형 20% 이상) 및 선급금 유무 확인",
+    "status": "ACTIVE"
+  },
+  {
     "stock_code": "005940",
     "name": "NH투자증권",
     "score": 20.4,
@@ -360,19 +373,6 @@
     "last_seen": "2026-12-25",
     "rcept_no": "20261224000450",
     "note": "보유목적 '경영권 영향' 또는 기관 신규 5% 돌파 확인",
-    "status": "ACTIVE"
-  },
-  {
-    "stock_code": "039570",
-    "name": "HDC랩스",
-    "score": 19.0,
-    "pattern": "P-05",
-    "signal": "상승",
-    "first_seen": "2026-12-29",
-    "last_seen": "2026-12-31",
-    "rcept_no": "20261229000549",
-    "report_nm": "주식등의대량보유상황보고서(일반)",
-    "note": "보유목적 '경영권 영향' 또는 PEF·기관 신규 5% 돌파 확인",
     "status": "ACTIVE"
   }
 ]
