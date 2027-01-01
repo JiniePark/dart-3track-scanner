@@ -1,7 +1,7 @@
 {
-  "updated_at": "2027-01-01 08:58:43",
+  "updated_at": "2027-01-01 20:09:04",
   "mode": "scheduled",
-  "session": "morning",
+  "session": "evening",
   "scan_window": {
     "fetch_bgn": "20261227",
     "signal_bgn": "20261230",
@@ -11,10 +11,10 @@
   "counts": {
     "signals": 262,
     "urgent": 26,
-    "track_a": 36,
+    "track_a": 39,
     "track_b": 6,
-    "track_c": 3,
-    "track_total": 45
+    "track_c": 4,
+    "track_total": 49
   },
   "signals": [
     {
@@ -6973,6 +6973,22 @@
         "rcept_no": "20261230000371"
       },
       {
+        "stock_code": "104480",
+        "corp_name": "티케이케미칼",
+        "report_nm": "주식등의대량보유상황보고서(일반)",
+        "summary": "최대주주 47.9% · PEF/펀드 0.0% · 부채비율 20.4% · 순현금 112억",
+        "rcept_dt": "20261230",
+        "rcept_no": "20261230000353"
+      },
+      {
+        "stock_code": "307750",
+        "corp_name": "국전",
+        "report_nm": "주식등의대량보유상황보고서(일반)",
+        "summary": "최대주주 52.2% · PEF/펀드 0.0% · 부채비율 56.8% · 순현금 -232억",
+        "rcept_dt": "20261230",
+        "rcept_no": "20261230000318"
+      },
+      {
         "stock_code": "004080",
         "corp_name": "신흥",
         "report_nm": "주식등의대량보유상황보고서(일반)",
@@ -7035,6 +7051,14 @@
         "summary": "최대주주 62.7% · PEF/펀드 0.0% · 부채비율 56.0% · 순현금 1,415억",
         "rcept_dt": "20261229",
         "rcept_no": "20261229000549"
+      },
+      {
+        "stock_code": "067730",
+        "corp_name": "로지시스",
+        "report_nm": "주요사항보고서(자기주식취득신탁계약해지결정)",
+        "summary": "최대주주 55.4% · PEF/펀드 0.0% · 부채비율 40.8% · 순현금 98억",
+        "rcept_dt": "20261229",
+        "rcept_no": "20261229000284"
       },
       {
         "stock_code": "054300",
@@ -7137,6 +7161,14 @@
         "rcept_no": "20261230000649"
       },
       {
+        "stock_code": "383930",
+        "corp_name": "디티앤씨알오",
+        "report_nm": "주식등의대량보유상황보고서(일반)",
+        "summary": "최대주주 30.7% · PEF/펀드 38.8% · 부채비율 1207.5% · 순현금 -280억 [유진중견밸류업사모투자(38.8%)]",
+        "rcept_dt": "20261230",
+        "rcept_no": "20261230000311"
+      },
+      {
         "stock_code": "088290",
         "corp_name": "이원컴포텍",
         "report_nm": "임원ㆍ주요주주특정증권등소유상황보고서",
@@ -7145,7 +7177,7 @@
         "rcept_no": "20261229000421"
       }
     ],
-    "evaluated_new": 15,
-    "cache_hits": 353
+    "evaluated_new": 30,
+    "cache_hits": 366
   }
 }
